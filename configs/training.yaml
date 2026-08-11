@@ -1,0 +1,78 @@
+# Training configuration
+# Values here are STARTING DEFAULTS. Final values are overridden by HPO results.
+# See hpo_search_space.yaml for which params are tuned automatically.
+
+# --- Experiment identity ---
+experiment_name: pothole_baseline
+run_name: run_001         # overridden per run; use timestamp if not set
+
+# --- Stage control ---
+# pipeline stages: pretrain | finetune | distill
+stage: finetune           # pretrain | finetune | distill
+use_distillation: false   # set true to enable distillation stage
+
+# --- Model ---
+# See model_baseline.yaml or model_ablation_*.yaml for architecture details
+model_config: configs/model_baseline.yaml
+
+# --- Data ---
+data_config: configs/data.yaml
+augmentation_config: configs/augmentation.yaml
+
+# --- Core hyperparameters (HPO candidates — see hpo_search_space.yaml) ---
+epochs: 200
+batch_size: 16
+imgsz: 640                # must match data.yaml input_resolution
+optimizer: AdamW          # SGD | Adam | AdamW
+lr0: 0.001                # initial learning rate
+lrf: 0.01                 # final lr = lr0 * lrf
+momentum: 0.937
+weight_decay: 0.0005
+warmup_epochs: 3
+warmup_momentum: 0.8
+warmup_bias_lr: 0.1
+
+# --- Early stopping ---
+patience: 30              # epochs without improvement before stopping
+monitor_metric: val/mAP50 # metric to monitor
+
+# --- Loss weights ---
+box_loss_weight: 7.5
+seg_loss_weight: 1.0
+cls_loss_weight: 0.5
+# NWD loss (see losses/combined_loss.py)
+nwd_enabled: true
+nwd_alpha: 0.5            # weight between NWD and IoU loss (HPO candidate)
+nwd_constant: 12.8        # NWD Gaussian constant (arXiv:2110.13389 default)
+
+# --- Reproducibility ---
+seed: 42
+deterministic: false      # true = full CUDA determinism, ~20% slower
+workers: 8
+
+# --- Checkpointing ---
+save_period: 5            # save checkpoint every N epochs
+checkpoint_dir: checkpoints  # relative to base_output_dir (from env config)
+resume: false             # set true or pass --resume flag to auto-detect last ckpt
+keep_last_n: 3            # keep only last N checkpoints to save disk
+
+# --- Pretrain stage specifics ---
+pretrain:
+  source_weights: /home/jmto_lab/models/pretrained/yolo11n-seg.pt
+  freeze_backbone_epochs: 5        # freeze backbone for first N epochs
+  epochs: 100
+
+# --- Finetune stage specifics ---
+finetune:
+  source_weights: /home/jmto_lab/projects/pothole-detection/runs/checkpoints/pretrain/best.pt
+  lr0: 0.0001             # lower LR for fine-tuning
+  epochs: 150
+
+# --- Device ---
+# Overridden by environment config; kept here as fallback
+device: "0"               # "0" | "0,1,2,3" | "cpu"
+
+# --- Experiment tracking ---
+# Backend selected in environment config (wandb | mlflow)
+log_artifacts: true
+log_interval: 10          # log metrics every N batches

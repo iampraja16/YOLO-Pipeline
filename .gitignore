@@ -1,0 +1,45 @@
+# .gitignore for YOLO Pipeline project
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# DVC cache (never commit cache to git)
+.dvc/cache/
+.dvc/tmp/
+
+# Dataset and outputs (tracked by DVC, not git)
+data/
+checkpoints/
+hpo_trials/
+eval_results/
+export_output/
+aug_preview/
+splits/
+*.dvc
+
+# Experiment artifacts
+wandb/
+mlruns/
+*.log
+
+# Model weights
+*.pt
+*.onnx
+*.engine
+*.trt
+
+# Temporary files
+*.tmp
+hpo_best_params.yaml
+regression_gate_report.json
+
+# OS
+.DS_Store
+Thumbs.db

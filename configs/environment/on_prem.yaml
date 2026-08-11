@@ -1,0 +1,30 @@
+# On-premise server environment profile
+# Selected via: --env on_prem
+
+env_name: on_prem
+
+# --- Storage paths (all other code reads from these; never hardcode elsewhere) ---
+base_data_dir: /home/jmto_lab/datasets/pothole
+base_output_dir: /home/jmto_lab/projects/pothole-detection/runs
+checkpoint_dir: /home/jmto_lab/projects/pothole-detection/runs/checkpoints
+log_dir: /home/jmto_lab/logs
+
+# --- Device ---
+device: "0"                  # 1 GPU: "0" | multi-GPU: "0,1,2,3"
+workers: 8
+
+# --- Experiment tracker ---
+tracker: wandb               # wandb | mlflow
+# wandb: set WANDB_API_KEY env var
+# mlflow: set mlflow_tracking_uri below
+mlflow_tracking_uri: null
+
+# --- DVC remote ---
+# Must be accessible from both environments for consistency
+# Use GCS/S3 bucket or an HTTP remote that Colab can also reach
+dvc_remote: gs://my-pothole-dvc-remote    # replace with actual bucket
+
+# --- Checkpoint sync ---
+# on_prem: local disk is sufficient (persistent)
+checkpoint_sync_enabled: false
+checkpoint_sync_target: null

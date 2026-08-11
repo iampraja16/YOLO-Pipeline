@@ -1,0 +1,39 @@
+# Dataset configuration
+# All paths are relative to base_data_dir (set in environment config)
+# DO NOT hardcode absolute paths here.
+
+# Number of classes
+nc: 1
+names: ["pothole"]
+
+# Optional hard-negative classes to reduce false positives
+# Set include_negatives: true and add to nc/names accordingly when using
+include_negatives: false
+negative_classes: ["manhole_cover", "patch_tambalan", "oil_stain", "shadow_artifact"]
+
+# Paths relative to base_data_dir
+train: images/train
+val:   images/val
+test:  images/test
+
+# Annotation format
+annotation_format: yolo_seg   # yolo_seg | coco_json
+
+# Source image resolution (from ZED X camera)
+source_resolution: [1920, 1080]
+
+# Model input resolution — tune via ablation, do NOT hardcode in code
+input_resolution: [640, 640]
+
+# Split strategy: geo_segment | random (random is FORBIDDEN for production, flag only)
+split_strategy: geo_segment
+# Column/key in manifest that identifies geographic segment
+segment_key: road_segment_id
+split_ratios: {train: 0.70, val: 0.15, test: 0.15}
+
+# Dataset manifest path (relative to project root)
+manifest_path: dataset_manifest.yaml
+
+# Validation thresholds
+min_negative_class_ratio: 0.05   # warn if negative class < 5% total annotations
+min_polygon_points: 3

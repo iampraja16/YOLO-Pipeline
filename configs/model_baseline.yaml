@@ -1,0 +1,17 @@
+# Model baseline configuration
+# Switch between YOLO11n-seg and YOLO26n-seg as starting points.
+
+architecture: yolo11n-seg    # yolo11n-seg | yolo26n-seg
+pretrained: true
+weights: yolo11n-seg.pt      # Ultralytics model hub weight name or local path
+
+# Input/output
+nc: 1                        # must match data.yaml nc
+task: segment
+
+# Custom module toggles (for ablation — each combination is a separate experiment)
+custom_modules:
+  dsconv: false              # Dynamic Snake Convolution (contour sensitivity)
+  simam: false               # SimAM parameter-free attention
+  ghost_conv: false          # GhostConv + VoVGSCSPC (efficiency)
+  ledh: false                # Lightweight P2 detection head (small objects at range)

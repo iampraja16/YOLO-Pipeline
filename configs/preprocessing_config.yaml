@@ -1,0 +1,25 @@
+# Preprocessing pipeline configuration
+# THIS FILE IS THE SINGLE SOURCE OF TRUTH for preprocessing.
+# Training and inference MUST use identical settings — any mismatch is a bug.
+# This file is exported alongside every model checkpoint and TensorRT engine.
+
+# Input resolution (must match training.yaml imgsz and data.yaml input_resolution)
+input_size: [640, 640]
+
+# Letterbox padding (maintains aspect ratio)
+letterbox:
+  enabled: true
+  fill_color: [114, 114, 114]   # grey padding — standard YOLO convention
+
+# Normalization
+normalize:
+  # Divide by 255 to get [0, 1], then optionally apply mean/std
+  scale: 255.0
+  mean: null    # null = no per-channel mean subtraction (matches Ultralytics default)
+  std: null     # null = no per-channel std normalization
+
+# Channel order
+channel_order: RGB    # Ultralytics uses RGB internally; OpenCV loads BGR — convert!
+
+# Data type for model input
+dtype: float32

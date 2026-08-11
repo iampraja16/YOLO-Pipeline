@@ -1,0 +1,62 @@
+# Regression gate thresholds
+# A candidate model MUST pass ALL checks here before export_model.py proceeds.
+# Thresholds are relative to the baseline metrics stored in baseline_metrics_path.
+# Set baseline_metrics_path to the metrics JSON from the current production model.
+
+baseline_metrics_path: checkpoints/production/baseline_metrics.json
+
+# --- Aggregate metric gates ---
+# max_drop: maximum allowed DECREASE from baseline (absolute, not percent)
+# If baseline mAP50=0.85 and max_drop=0.01, candidate must have mAP50 >= 0.84
+gates:
+  mAP50:
+    max_drop: 0.01          # -1% tolerance
+
+  mAP50_95:
+    max_drop: 0.015
+
+  precision:
+    max_drop: 0.02
+
+  recall:
+    max_drop: 0.02
+
+# --- Severity confusion matrix gates ---
+# Severity classes: low | medium | high (computed post-processing, not model classes)
+# "high" severity is safety-critical — ZERO regression allowed on recall
+severity_gates:
+  high_recall:
+    max_drop: 0.0           # any drop in high-severity recall = FAIL
+    description: "High-severity potholes are safety-critical; recall must not regress"
+
+  medium_recall:
+    max_drop: 0.02
+
+  low_recall:
+    max_drop: 0.03
+
+# --- Stratified condition gates ---
+# Model must not regress significantly in any single operating condition
+# even if aggregate metrics look fine
+stratified_gates:
+  # Applied per-condition (night, rain, etc.)
+  mAP50_per_condition:
+    max_drop: 0.03          # up to 3% drop per individual condition allowed
+
+  recall_per_condition:
+    max_drop: 0.03
+
+# --- False positive gates (if negative classes are used) ---
+fp_gates:
+  manhole_cover_fp_rate:
+    max_increase: 0.05      # FP rate must not increase >5% vs baseline
+  patch_tambalan_fp_rate:
+    max_increase: 0.05
+
+# --- Hard fail conditions ---
+# Any of these triggers immediate FAIL regardless of numeric values
+hard_fails:
+  - condition: "high_recall == 0.0"
+    message: "Model predicts zero high-severity potholes — critical failure"
+  - condition: "mAP50 < 0.5"
+    message: "mAP50 below minimum acceptable floor (0.5)"

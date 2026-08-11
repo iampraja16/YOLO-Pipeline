@@ -1,0 +1,80 @@
+# HPO search space (Optuna)
+# These are the NUMERIC hyperparameters tuned automatically.
+# Architecture/module choices are decided via ablation study (model_ablation_*.yaml),
+# NOT here — keep those two concerns separate.
+
+# --- HPO budget ---
+n_trials: 50
+timeout_hours: 12         # hard cap; whichever comes first
+direction: maximize
+metric: val/mAP50
+
+# --- Fixed split (all trials MUST use this same split) ---
+# Prevents leakage between HPO trials; split files generated once by splitter
+hpo_val_split: splits/hpo_val_split.json
+
+# --- Sampler ---
+sampler: TPESampler       # TPESampler | RandomSampler | CmaEsSampler
+n_startup_trials: 10      # random trials before TPE kicks in
+
+# --- Pruner ---
+pruner: MedianPruner
+pruner_n_startup_trials: 5
+pruner_n_warmup_steps: 10
+
+# --- Search space ---
+# Each param: {type, low, high, [log, step]}
+search_space:
+  lr0:
+    type: float
+    low: 1.0e-5
+    high: 1.0e-2
+    log: true
+
+  weight_decay:
+    type: float
+    low: 1.0e-5
+    high: 1.0e-2
+    log: true
+
+  nwd_alpha:
+    type: float
+    low: 0.1
+    high: 0.9
+    log: false
+
+  # Motion blur kernel size (must be odd; code enforces this)
+  motion_blur_kernel_max:
+    type: int
+    low: 7
+    high: 31
+    step: 2   # odd numbers only
+
+  # Augmentation probabilities
+  motion_blur_p:
+    type: float
+    low: 0.2
+    high: 0.7
+
+  rain_p:
+    type: float
+    low: 0.1
+    high: 0.5
+
+  brightness_limit:
+    type: float
+    low: 0.1
+    high: 0.5
+
+  warmup_epochs:
+    type: int
+    low: 1
+    high: 5
+
+  batch_size:
+    type: categorical
+    choices: [8, 16, 32]
+
+# --- Trial training budget (shorter than full training to keep HPO fast) ---
+trial_epochs: 30
+trial_imgsz: 640

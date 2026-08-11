@@ -1,0 +1,30 @@
+# Google Colab environment profile
+# Selected via: --env colab
+
+env_name: colab
+
+# --- Storage paths ---
+# Google Drive must be mounted before running: /content/drive/MyDrive/pothole
+base_data_dir: /content/drive/MyDrive/pothole/data
+base_output_dir: /content/drive/MyDrive/pothole/outputs
+checkpoint_dir: /content/drive/MyDrive/pothole/outputs/checkpoints
+log_dir: /content/drive/MyDrive/pothole/outputs/logs
+
+# --- Device ---
+device: "0"                  # single GPU on Colab; auto-fallback to cpu if absent
+workers: 4
+
+# --- Experiment tracker ---
+# W&B is cloud-native: history persists after session dies
+tracker: wandb
+mlflow_tracking_uri: null
+
+# --- DVC remote ---
+# Same bucket as on_prem — consistency is the point
+dvc_remote: gs://my-pothole-dvc-remote    # replace with actual bucket
+
+# --- Checkpoint sync ---
+# Colab disk is ephemeral; sync checkpoints to Drive after each save
+checkpoint_sync_enabled: true
+checkpoint_sync_target: /content/drive/MyDrive/pothole/outputs/checkpoints
+# Sync happens automatically at save_period intervals (see training.yaml)
