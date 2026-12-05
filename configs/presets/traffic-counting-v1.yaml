@@ -1,0 +1,147 @@
+# Augmentation configuration â€” 4-category pipeline for CCTV license-plate detection.
+# All transforms are non-spatial (Albumentations); geometric is handled by Ultralytics kwargs.
+# build_albumentations_pipeline() in src/data/augmentations.py reads this file.
+
+enabled: true
+
+# =============================================================================
+# A. PHOTOMETRIC â€” brightness / contrast / gamma / color
+# Priority: brightness + gamma because CCTV images are dark.
+# Rule: never crush dark plates to black or blow white plates to grey.
+# =============================================================================
+
+brightness_contrast:
+  enabled: true
+  brightness_limit: [-0.20, 0.20]   # Â±20% â€” conservative, keeps plate colour
+  contrast_limit:   [-0.20, 0.25]   # 0.80â€“1.25 multiplicative approx
+  p: 0.30
+
+gamma:
+  enabled: true
+  gamma_limit: [75, 130]            # <100 brightens, >100 darkens
+  p: 0.35
+
+clahe:
+  enabled: true
+  clip_limit:     [1.0, 2.0]        # conservative â€” no oversaturation
+  tile_grid_size: [8, 8]            # fixed 8Ã—8
+  p: 0.10
+
+hue_saturation_value:
+  enabled: true
+  hue_shift_limit: 2                # Â±2Â° â€” tiny; colour is classification feature
+  sat_shift_limit: 13               # 0.90â€“1.10 â†’ Â±~13/255 in Albumentations units
+  val_shift_limit: 0                # val handled by brightness_contrast
+  p: 0.10
+
+# =============================================================================
+# B. IMAGE DEGRADATION â€” noise, blur, compression, downscale, sharpen
+# =============================================================================
+
+gaussian_noise:
+  enabled: true
+  var_limit: [4.0, 64.0]           # Ïƒ 2â€“8 px â†’ variance 4â€“64 (uint8 space)
+  mean: 0
+  per_channel: true
+  p: 0.10
+
+gaussian_blur:
+  enabled: true
+  blur_limit: [3, 3]               # fixed 3Ã—3 kernel
+  sigma_limit: 0                   # auto-computed from ksize
+  p: 0.05
+
+motion_blur:
+  enabled: true
+  blur_limit: [3, 5]               # kernel 3â€“5 (vehicle moving, static camera)
+  allow_shifted: true
+  p: 0.08
+
+defocus_blur:
+  enabled: true
+  radius:      [1, 2]              # ringan / light
+  alias_blur:  [0.1, 0.3]
+  p: 0.05
+
+jpeg_compression:
+  enabled: true
+  quality_lower: 60
+  quality_upper: 95
+  p: 0.15
+
+downscale:
+  enabled: true
+  scale_min: 0.70
+  scale_max: 0.95
+  p: 0.10
+
+sharpen:
+  enabled: true
+  alpha:     [0.10, 0.20]          # strength
+  lightness: [0.80, 1.00]
+  p: 0.05
+
+# =============================================================================
+# C. GEOMETRIC â€” handled via Ultralytics train kwargs (NOT Albumentations).
+# build_ultralytics_aug_kwargs() reads these values and passes them to YOLO.train().
+# Horizontal/vertical flip both off (static CCTV, plate orientation matters).
+# =============================================================================
+
+geometric:
+  rotation:        3.0    # degrees Â±3
+  translation:     0.03   # fraction Â±3%
+  scale_range: [0.90, 1.10]         # YOLO scale=0.10, symmetric around 1
+  shear:           1.0    # degrees Â±1
+  perspective:     0.0002
+  fliplr:          0.0    # NO horizontal flip
+  flipud:          0.0    # NO vertical flip
+  # HSV disabled â€” handled by photometric section above
+  hsv_h:           0.0
+  hsv_s:           0.0
+  hsv_v:           0.0
+  mosaic: 1.0                     # Explicit legacy behavior; new night preset uses 0
+  mixup: 0.0
+  cutmix: 0.0
+  copy_paste: 0.0
+  close_mosaic: 10
+
+# =============================================================================
+# D. ENVIRONMENTAL â€” weather and lighting effects
+# =============================================================================
+
+shadow:
+  enabled: true
+  shadow_roi:          [0.0, 0.0, 1.0, 1.0]   # full image
+  num_shadows_lower:   1
+  num_shadows_upper:   1
+  shadow_dimension:    4
+  p: 0.05
+
+rain:
+  enabled: true
+  slant_lower:             -5
+  slant_upper:              5
+  drop_length:             15
+  drop_width:               1
+  drop_color:       [200, 200, 200]
+  blur_value:               2
+  brightness_coefficient:   0.90   # light rain â†’ minimal darkening
+  rain_type: "drizzle"
+  p: 0.05
+
+fog:
+  enabled: true
+  fog_coef_lower: 0.05
+  fog_coef_upper: 0.15
+  alpha_coef:     0.06
+  p: 0.02
+
+sun_flare:
+  enabled: true
+  flare_roi:                [0.0, 0.0, 1.0, 0.5]
+  angle_lower:               0
+  angle_upper:               1
+  num_flare_circles_lower:   2
+  num_flare_circles_upper:   4
+  src_radius:              120
+  p: 0.05

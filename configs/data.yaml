@@ -3,8 +3,8 @@
 # DO NOT hardcode absolute paths here.
 
 # Number of classes
-nc: 1
-names: ["pothole"]
+nc: 12
+names: [Car, Bus, Minibus, Truck, plat-hitam-umum, plat-hitam-ev, plat-kuning-umum, plat-merah-umum, plat-putih-umum, plat-putih-ev, plat-hitam-khusus, plat-merah-khusus]
 
 # Optional hard-negative classes to reduce false positives
 # Set include_negatives: true and add to nc/names accordingly when using
@@ -12,9 +12,9 @@ include_negatives: false
 negative_classes: ["manhole_cover", "patch_tambalan", "oil_stain", "shadow_artifact"]
 
 # Paths relative to base_data_dir
-train: images/train
-val:   images/val
-test:  images/test
+train: train/images
+val:   valid/images
+# Optional independent holdout: add test only when available.
 
 # Annotation format
 annotation_format: yolo_seg   # yolo_seg | coco_json
@@ -29,7 +29,7 @@ input_resolution: [640, 640]
 split_strategy: geo_segment
 # Column/key in manifest that identifies geographic segment
 segment_key: road_segment_id
-split_ratios: {train: 0.70, val: 0.15, test: 0.15}
+split_ratios: {train: 0.80, val: 0.20}
 
 # Dataset manifest path (relative to project root)
 manifest_path: dataset_manifest.yaml
@@ -37,3 +37,21 @@ manifest_path: dataset_manifest.yaml
 # Validation thresholds
 min_negative_class_ratio: 0.05   # warn if negative class < 5% total annotations
 min_polygon_points: 3
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

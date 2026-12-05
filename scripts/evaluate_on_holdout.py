@@ -33,6 +33,8 @@ def main() -> None:
     parser.add_argument("--output", default="eval_results/holdout")
     args = parser.parse_args()
 
+    import tempfile
+
     import yaml
     from ultralytics import YOLO
     from src.evaluation.metrics import compute_detection_metrics, save_metrics
@@ -41,12 +43,27 @@ def main() -> None:
         env = yaml.safe_load(f)
     device = env.get("device", "0")
 
+    # Resolve data.yaml: inject base_data_dir as YOLO 'path' key so that
+    # relative paths (train/images, valid/images, test/images) resolve correctly.
+    with open(args.data) as f:
+        data_cfg = yaml.safe_load(f) or {}
+    base_data_dir = env.get("base_data_dir", "")
+    if not base_data_dir:
+        logger.warning("base_data_dir not set in env config — dataset may not be found.")
+    data_cfg["path"] = str(base_data_dir)
+    tmp_data = tempfile.NamedTemporaryFile(
+        mode="w", suffix="_data.yaml", delete=False, dir="/tmp"
+    )
+    yaml.dump(data_cfg, tmp_data)
+    tmp_data.close()
+    logger.info("Dataset root resolved to: %s", base_data_dir)
+
     logger.info("Loading model: %s", args.model)
     model = YOLO(args.model)
 
     logger.info("Running holdout evaluation on test split...")
     # Force split=test to use the test images only
-    results = model.val(data=args.data, split="test", device=device)
+    results = model.val(data=tmp_data.name, split="test", device=device)
 
     metrics = {}
     for k, v in results.results_dict.items():

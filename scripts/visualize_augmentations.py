@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import logging
 import random
+import sys
 from pathlib import Path
 
 import albumentations as A
@@ -28,92 +29,17 @@ import yaml
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
+# Add project root to sys.path so src.data.augmentations is importable
+sys.path.insert(0, str(Path(__file__).parent.parent))
+from src.data.augmentations import build_albumentations_pipeline, load_augmentation_config
+
 
 # ---------------------------------------------------------------------------
-def load_aug_config(aug_yaml: str) -> dict:
-    with open(aug_yaml) as f:
-        return yaml.safe_load(f)
-
-
-def build_augmentation_pipeline(cfg: dict) -> A.Compose:
-    """Build Albumentations pipeline from config dict."""
-    transforms = []
-
-    def _enabled(key: str) -> bool:
-        return cfg.get(key, {}).get("enabled", True)
-
-    def _p(key: str, default: float = 0.5) -> float:
-        return cfg.get(key, {}).get("p", default)
-
-    if _enabled("horizontal_flip"):
-        transforms.append(A.HorizontalFlip(p=_p("horizontal_flip")))
-
-    if _enabled("rotate"):
-        rot = cfg.get("rotate", {})
-        transforms.append(A.Rotate(limit=rot.get("limit", 15), p=rot.get("p", 0.4)))
-
-    if _enabled("random_scale"):
-        rs = cfg.get("random_scale", {})
-        transforms.append(A.RandomScale(scale_limit=rs.get("scale_limit", 0.2), p=rs.get("p", 0.4)))
-
-    if _enabled("perspective"):
-        pv = cfg.get("perspective", {})
-        transforms.append(A.Perspective(scale=tuple(pv.get("scale", [0.02, 0.05])), p=pv.get("p", 0.2)))
-
-    if _enabled("motion_blur"):
-        mb = cfg.get("motion_blur", {})
-        transforms.append(A.MotionBlur(blur_limit=tuple(mb.get("blur_limit", [7, 21])), p=mb.get("p", 0.5)))
-
-    if _enabled("rain"):
-        r = cfg.get("rain", {})
-        transforms.append(A.RandomRain(
-            slant_lower=r.get("slant_lower", -10),
-            slant_upper=r.get("slant_upper", 10),
-            drop_length=r.get("drop_length", 20),
-            drop_width=r.get("drop_width", 1),
-            blur_value=r.get("blur_value", 3),
-            brightness_coefficient=r.get("brightness_coefficient", 0.8),
-            p=r.get("p", 0.3),
-        ))
-
-    if _enabled("fog"):
-        fg = cfg.get("fog", {})
-        transforms.append(A.RandomFog(
-            fog_coef_lower=fg.get("fog_coef_lower", 0.1),
-            fog_coef_upper=fg.get("fog_coef_upper", 0.3),
-            alpha_coef=fg.get("alpha_coef", 0.08),
-            p=fg.get("p", 0.2),
-        ))
-
-    if _enabled("brightness_contrast"):
-        bc = cfg.get("brightness_contrast", {})
-        transforms.append(A.RandomBrightnessContrast(
-            brightness_limit=bc.get("brightness_limit", 0.3),
-            contrast_limit=bc.get("contrast_limit", 0.3),
-            p=bc.get("p", 0.6),
-        ))
-
-    if _enabled("gamma"):
-        gm = cfg.get("gamma", {})
-        transforms.append(A.RandomGamma(gamma_limit=tuple(gm.get("gamma_limit", [60, 140])), p=gm.get("p", 0.3)))
-
-    if _enabled("hue_saturation_value"):
-        hsv = cfg.get("hue_saturation_value", {})
-        transforms.append(A.HueSaturationValue(
-            hue_shift_limit=hsv.get("hue_shift_limit", 10),
-            sat_shift_limit=hsv.get("sat_shift_limit", 20),
-            val_shift_limit=hsv.get("val_shift_limit", 20),
-            p=hsv.get("p", 0.4),
-        ))
-
-    if _enabled("clahe"):
-        cl = cfg.get("clahe", {})
-        transforms.append(A.CLAHE(
-            clip_limit=tuple(cl.get("clip_limit", [1.0, 4.0])),
-            tile_grid_size=tuple(cl.get("tile_grid_size", [8, 8])),
-            p=cl.get("p", 0.3),
-        ))
-
+def _make_compose_pipeline(cfg: dict) -> "A.Compose | None":
+    """Wrap factory list into A.Compose for visualisation."""
+    transforms = build_albumentations_pipeline(cfg)
+    if not transforms:
+        return None
     return A.Compose(transforms)
 
 
@@ -156,15 +82,16 @@ def main() -> None:
     args = parser.parse_args()
 
     random.seed(args.seed)
+    np.random.seed(args.seed)
 
     with open(args.data) as f:
         data_cfg = yaml.safe_load(f)
 
-    aug_cfg = load_aug_config(args.aug)
+    aug_cfg = load_augmentation_config(args.aug)
     if not aug_cfg.get("enabled", True):
         logger.warning("Augmentation is disabled in config. Showing originals only.")
 
-    pipeline = build_augmentation_pipeline(aug_cfg) if aug_cfg.get("enabled", True) else None
+    pipeline = _make_compose_pipeline(aug_cfg) if aug_cfg.get("enabled", True) else None
 
     images_dir = Path(args.base_dir) / data_cfg["train"]
     if not images_dir.exists():
@@ -182,13 +109,11 @@ def main() -> None:
         img = cv2.imread(str(img_path))
         if img is None:
             continue
-        img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
         if pipeline:
-            aug = pipeline(image=img_rgb)["image"]
+            aug_bgr = pipeline(image=img)["image"]
         else:
-            aug = img_rgb.copy()
-        orig_bgr = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2BGR)
-        aug_bgr = cv2.cvtColor(aug, cv2.COLOR_RGB2BGR)
+            aug_bgr = img.copy()
+        orig_bgr = img.copy()
         # Add label
         cv2.putText(orig_bgr, "Original", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
         cv2.putText(aug_bgr, "Augmented", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)

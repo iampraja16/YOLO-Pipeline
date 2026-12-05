@@ -1,5 +1,10 @@
 # Setup & Running Guide
 
+For traffic/night training, install the pinned `requirements.txt`, then run
+`python -m pip check` and `python scripts/check_augmentations.py` inside the training
+environment before launch or during image build. See [augmentation setup](docs/augmentation.md)
+for stage presets and Linux system dependencies.
+
 ---
 
 ## Daftar Isi

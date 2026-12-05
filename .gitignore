@@ -15,7 +15,7 @@ env/
 .dvc/tmp/
 
 # Dataset and outputs (tracked by DVC, not git)
-data/
+/data/
 checkpoints/
 hpo_trials/
 eval_results/
@@ -36,6 +36,7 @@ mlruns/
 *.trt
 
 # Temporary files
+/.tmp-augmentation-venv/
 *.tmp
 hpo_best_params.yaml
 regression_gate_report.json
@@ -43,3 +44,11 @@ regression_gate_report.json
 # OS
 .DS_Store
 Thumbs.db
+
+/output/
+/runs/
+/Lib/
+/share/
+/dataset-test/
+
+/.dataset-names.json

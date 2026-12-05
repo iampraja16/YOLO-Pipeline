@@ -1,0 +1,146 @@
+# Starting baseline for 640px traffic/plate detection; validate on real target-camera data.
+# RGB photometric transforms are wrapped for YOLO BGR input. No external assets required.
+# gamma <100 brightens, >100 darkens. Noise var_limit is variance in uint8 units.
+enabled: true
+brightness_contrast:
+  enabled: true
+  brightness_limit:
+  - -0.1
+  - 0.1
+  contrast_limit:
+  - -0.15
+  - 0.15
+  p: 0.25
+gamma:
+  enabled: true
+  gamma_limit:
+  - 80
+  - 140
+  p: 0.3
+clahe:
+  enabled: true
+  clip_limit:
+  - 1.0
+  - 2.0
+  tile_grid_size:
+  - 8
+  - 8
+  p: 0.05
+hue_saturation_value:
+  enabled: true
+  hue_shift_limit: 2
+  sat_shift_limit: 13
+  val_shift_limit: 0
+  p: 0.1
+gaussian_noise:
+  enabled: true
+  var_limit:
+  - 4.0
+  - 64.0
+  mean: 0
+  per_channel: true
+  p: 0.1
+gaussian_blur:
+  enabled: false
+  blur_limit:
+  - 3
+  - 3
+  sigma_limit: 0
+  p: 0.05
+motion_blur:
+  enabled: true
+  blur_limit:
+  - 3
+  - 5
+  allow_shifted: true
+  p: 0.1
+defocus_blur:
+  enabled: false
+  radius:
+  - 1
+  - 2
+  alias_blur:
+  - 0.1
+  - 0.3
+  p: 0.05
+jpeg_compression:
+  enabled: true
+  quality_lower: 70
+  quality_upper: 95
+  p: 0.15
+downscale:
+  enabled: true
+  scale_min: 0.8
+  scale_max: 0.95
+  p: 0.05
+sharpen:
+  enabled: false
+  alpha:
+  - 0.1
+  - 0.2
+  lightness:
+  - 0.8
+  - 1.0
+  p: 0.05
+geometric:
+  rotation: 3.0
+  translation: 0.03
+  scale_range:
+  - 0.9
+  - 1.1
+  shear: 1.0
+  perspective: 0.0002
+  fliplr: 0.0
+  flipud: 0.0
+  hsv_h: 0.0
+  hsv_s: 0.0
+  hsv_v: 0.0
+  mosaic: 0.3
+  mixup: 0.0
+  cutmix: 0.0
+  copy_paste: 0.0
+  close_mosaic: 10
+shadow:
+  enabled: false
+  shadow_roi:
+  - 0.0
+  - 0.0
+  - 1.0
+  - 1.0
+  num_shadows_lower: 1
+  num_shadows_upper: 1
+  shadow_dimension: 4
+  p: 0.05
+rain:
+  enabled: true
+  slant_lower: -5
+  slant_upper: 5
+  drop_length: 15
+  drop_width: 1
+  drop_color:
+  - 200
+  - 200
+  - 200
+  blur_value: 2
+  brightness_coefficient: 0.9
+  rain_type: drizzle
+  p: 0.05
+fog:
+  enabled: false
+  fog_coef_lower: 0.05
+  fog_coef_upper: 0.15
+  alpha_coef: 0.06
+  p: 0.02
+sun_flare:
+  enabled: false
+  flare_roi:
+  - 0.0
+  - 0.0
+  - 1.0
+  - 0.5
+  angle_lower: 0
+  angle_upper: 1
+  num_flare_circles_lower: 2
+  num_flare_circles_upper: 4
+  src_radius: 120
+  p: 0.05

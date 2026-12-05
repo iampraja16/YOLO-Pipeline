@@ -141,7 +141,12 @@ def main() -> None:
 
     for split in splits:
         images_dir = base / cfg[split]
-        labels_dir = images_dir.parent.parent / "labels" / images_dir.name
+        # Support both layouts:
+        #   Layout A (Roboflow): train/images/ + train/labels/
+        #   Layout B (custom):   images/train/ + labels/train/
+        labels_dir_a = images_dir.parent / "labels"           # train/labels/
+        labels_dir_b = images_dir.parent.parent / "labels" / images_dir.name  # labels/train/
+        labels_dir = labels_dir_a if labels_dir_a.exists() else labels_dir_b
 
         if not images_dir.exists():
             logger.warning("Images dir not found: %s — skipping", images_dir)

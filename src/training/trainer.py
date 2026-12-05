@@ -116,37 +116,130 @@ class PotholeTrainer:
         return str(ckpt) if ckpt else None
 
     # ------------------------------------------------------------------
+    def _build_data_config(self) -> str:
+        """Return path to a resolved data.yaml with absolute dataset root.
+
+        data.yaml stores relative paths (images/train, images/val, images/test)
+        to stay environment-agnostic.  YOLO resolves these relative to the
+        'path' key in the YAML.  This method injects 'path' from the
+        environment config's base_data_dir so YOLO can locate the dataset
+        regardless of where the project is checked out.
+        """
+        import tempfile
+
+        data_cfg_path = self.cfg.get("data_config", "configs/data.yaml")
+        with open(data_cfg_path) as f:
+            data = yaml.safe_load(f) or {}
+
+        base_data_dir = self.env.get("base_data_dir", "")
+        if not base_data_dir:
+            logger.warning(
+                "base_data_dir not set in environment config — "
+                "YOLO may not find the dataset."
+            )
+        data["path"] = str(base_data_dir)
+        logger.info("Dataset root resolved to: %s", base_data_dir)
+
+        tmp = tempfile.NamedTemporaryFile(
+            mode="w", suffix="_data.yaml", delete=False
+        )
+        yaml.dump(data, tmp)
+        tmp.close()
+        return tmp.name
+
+    # ------------------------------------------------------------------
+    def _resolve_run_name(self, stage_name: str) -> str:
+        """Auto-increment run folder name (run_001, run_002, ...) so history is preserved."""
+        stage_dir = self.base_output / stage_name
+        if not stage_dir.exists():
+            return "run_001"
+
+        existing_runs = [
+            d.name for d in stage_dir.iterdir()
+            if d.is_dir() and d.name.startswith("run_")
+        ]
+        if not existing_runs:
+            return "run_001"
+
+        if self.resume:
+            # If resuming, continue inside the latest existing run folder
+            existing_runs.sort()
+            return existing_runs[-1]
+
+        # Find highest integer suffix
+        indices = []
+        for r in existing_runs:
+            parts = r.split("_")
+            if len(parts) >= 2 and parts[-1].isdigit():
+                indices.append(int(parts[-1]))
+
+        next_idx = max(indices, default=0) + 1
+        return f"run_{next_idx:03d}"
+
+    # ------------------------------------------------------------------
     def _build_train_kwargs(self, stage_cfg: dict, stage_name: str) -> dict:
         """Merge global config + stage overrides into kwargs for YOLO.train()."""
+        from src.data.augmentations import (
+            build_training_augmentation,
+            load_augmentation_config,
+        )
+
+        run_name = self._resolve_run_name(stage_name)
+        logger.info("Resolved experiment run folder: %s/%s", stage_name, run_name)
+
+        # --- Load augmentation config and build pipelines ---
+        aug_config_path = stage_cfg.get("augmentation_config", self.cfg.get("augmentation_config", "configs/augmentation.yaml"))
+        aug_cfg = load_augmentation_config(aug_config_path)
+        aug_kwargs = build_training_augmentation(aug_cfg)
+        logger.info("Augmentation config for %s: %s", stage_name, aug_config_path)
+
         base = dict(
-            data=self.cfg.get("data_config", "configs/data.yaml"),
+            data=self._build_data_config(),
             imgsz=self.cfg.get("imgsz", 640),
             batch=self.cfg.get("batch_size", 16),
             epochs=stage_cfg.get("epochs", self.cfg.get("epochs", 100)),
+            # --- Optimizer: must be set explicitly so YOLO does not fall back to
+            #     optimizer=auto, which silently ignores lr0 and momentum. ---
+            optimizer=self.cfg.get("optimizer", "AdamW"),
             lr0=stage_cfg.get("lr0", self.cfg.get("lr0", 0.001)),
             lrf=self.cfg.get("lrf", 0.01),
             momentum=self.cfg.get("momentum", 0.937),
             weight_decay=self.cfg.get("weight_decay", 0.0005),
             warmup_epochs=self.cfg.get("warmup_epochs", 3),
+            warmup_momentum=self.cfg.get("warmup_momentum", 0.8),
+            warmup_bias_lr=self.cfg.get("warmup_bias_lr", 0.1),
             patience=self.cfg.get("patience", 30),
             device=self.env.get("device", self.cfg.get("device", "0")),
             workers=self.env.get("workers", self.cfg.get("workers", 8)),
             seed=self.cfg.get("seed", 42),
+            deterministic=self.cfg.get("deterministic", False),
             save_period=self.cfg.get("save_period", 5),
+            # --- Loss weights ---
+            box=self.cfg.get("box_loss_weight", 7.5),
+            cls=self.cfg.get("cls_loss_weight", 0.5),
+            # --- Output ---
             project=str(self.base_output / stage_name),
-            name=self.cfg.get("run_name", "run"),
-            exist_ok=True,
+            name=run_name,
+            exist_ok=self.resume,
         )
+        # Includes an explicit empty list when augmentation is disabled.
+        base.update(aug_kwargs)
         if self.resume:
             ckpt = self._find_resume_checkpoint()
             if ckpt:
                 base["resume"] = ckpt
+        # freeze: only applied when explicitly set in stage config (finetune use case)
+        freeze = stage_cfg.get("freeze", None)
+        if freeze is not None:
+            base["freeze"] = freeze
         return base
 
     # ------------------------------------------------------------------
     def run(self) -> None:
         """Run the configured pipeline stage (pretrain | finetune | distill)."""
         from ultralytics import YOLO
+        from src.data.augmentations import verify_training_augmentation
+        from src.export.inference import export_best_inference
 
         stage = self.cfg.get("stage", "finetune")
         logger.info("Starting stage: %s", stage)
@@ -155,6 +248,8 @@ class PotholeTrainer:
             stage_cfg = self.cfg.get("pretrain", {})
             weights = stage_cfg.get("source_weights", "yolo11n-seg.pt")
             model = YOLO(weights)
+            model.add_callback("on_pretrain_routine_end", verify_training_augmentation)
+            model.add_callback("on_train_end", export_best_inference)
             kwargs = self._build_train_kwargs(stage_cfg, "pretrain")
             model.train(**kwargs)
 
@@ -162,6 +257,8 @@ class PotholeTrainer:
             stage_cfg = self.cfg.get("finetune", {})
             weights = stage_cfg.get("source_weights", "yolo11n-seg.pt")
             model = YOLO(weights)
+            model.add_callback("on_pretrain_routine_end", verify_training_augmentation)
+            model.add_callback("on_train_end", export_best_inference)
             kwargs = self._build_train_kwargs(stage_cfg, "finetune")
             model.train(**kwargs)
 

@@ -4,10 +4,10 @@
 env_name: on_prem
 
 # --- Storage paths (all other code reads from these; never hardcode elsewhere) ---
-base_data_dir: /home/jmto_lab/datasets/pothole
-base_output_dir: /home/jmto_lab/projects/pothole-detection/runs
-checkpoint_dir: /home/jmto_lab/projects/pothole-detection/runs/checkpoints
-log_dir: /home/jmto_lab/logs
+base_data_dir: /home/jmto_lab/datasets/tc-dataset-v3
+base_output_dir: /home/jmto_lab/projects/YOLO-Pipeline/output/vehiclePlateDetection
+checkpoint_dir: /home/jmto_lab/projects/YOLO-Pipeline/output/vehiclePlateDetection/checkpoints
+log_dir: /home/jmto_lab/projects/YOLO-Pipeline/output/vehiclePlateDetection/logs
 
 # --- Device ---
 device: "0"                  # 1 GPU: "0" | multi-GPU: "0,1,2,3"
@@ -28,3 +28,21 @@ dvc_remote: gs://my-pothole-dvc-remote    # replace with actual bucket
 # on_prem: local disk is sufficient (persistent)
 checkpoint_sync_enabled: false
 checkpoint_sync_target: null
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

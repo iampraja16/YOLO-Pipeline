@@ -83,9 +83,26 @@ class HPOptimizer:
 
         model_weights = self.train_cfg.get("finetune", {}).get("source_weights", "yolo11n-seg.pt")
         model = YOLO(model_weights)
+        from src.data.augmentations import verify_training_augmentation
+        from src.export.inference import export_best_inference
+        model.add_callback("on_pretrain_routine_end", verify_training_augmentation)
+        model.add_callback("on_train_end", export_best_inference)
 
         trial_epochs = self.hpo_cfg.get("trial_epochs", 30)
         trial_imgsz = self.hpo_cfg.get("trial_imgsz", 640)
+
+        # Load augmentation pipeline for HPO trials (same config as full training)
+        aug_kwargs: dict = {}
+        try:
+            from src.data.augmentations import (
+                build_training_augmentation,
+                load_augmentation_config,
+            )
+            aug_config_path = self.train_cfg.get("finetune", {}).get("augmentation_config", self.train_cfg.get("augmentation_config", "configs/augmentation.yaml"))
+            aug_cfg = load_augmentation_config(aug_config_path)
+            aug_kwargs = build_training_augmentation(aug_cfg)
+        except Exception as exc:
+            raise ValueError("Could not load augmentation pipeline for HPO") from exc
 
         result = model.train(
             data=self.data_cfg.get("_resolved_path", "configs/data.yaml"),
@@ -102,6 +119,7 @@ class HPOptimizer:
             name=f"trial_{trial.number}",
             exist_ok=True,
             verbose=False,
+            **aug_kwargs,
         )
 
         # Extract validation mAP50 from results

@@ -1,0 +1,18 @@
+project: experiment
+stage: pretrain
+data: /absolute/path/to/data.yaml
+task: detect
+weights: yolo11n.pt
+augmentation:
+  mode: ultralytics
+tuning:
+  enabled: false  # Set true for detection fine-tuning.
+train:
+  epochs: 100
+  batch: 16
+  workers: 8
+  amp: true
+  cache: false
+  deterministic: false
+  warmup_epochs: 3
+  optimizer: AdamW

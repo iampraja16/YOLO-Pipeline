@@ -3,7 +3,7 @@
 # See hpo_search_space.yaml for which params are tuned automatically.
 
 # --- Experiment identity ---
-experiment_name: pothole_baseline
+experiment_name: vehiclePlateDetection
 run_name: run_001         # overridden per run; use timestamp if not set
 
 # --- Stage control ---
@@ -20,7 +20,7 @@ data_config: configs/data.yaml
 augmentation_config: configs/augmentation.yaml
 
 # --- Core hyperparameters (HPO candidates — see hpo_search_space.yaml) ---
-epochs: 200
+epochs: 150
 batch_size: 16
 imgsz: 640                # must match data.yaml input_resolution
 optimizer: AdamW          # SGD | Adam | AdamW
@@ -28,7 +28,7 @@ lr0: 0.001                # initial learning rate
 lrf: 0.01                 # final lr = lr0 * lrf
 momentum: 0.937
 weight_decay: 0.0005
-warmup_epochs: 3
+warmup_epochs: 150
 warmup_momentum: 0.8
 warmup_bias_lr: 0.1
 
@@ -58,14 +58,16 @@ keep_last_n: 3            # keep only last N checkpoints to save disk
 
 # --- Pretrain stage specifics ---
 pretrain:
-  source_weights: /home/jmto_lab/models/pretrained/yolo11n-seg.pt
-  freeze_backbone_epochs: 5        # freeze backbone for first N epochs
-  epochs: 100
+  augmentation_config: configs/presets/traffic-pretrain-v1.yaml
+  source_weights: yolo26m.pt
+  freeze_backbone_epochs: 150        # freeze backbone for first N epochs
+  epochs: 150
 
 # --- Finetune stage specifics ---
 finetune:
-  source_weights: /home/jmto_lab/projects/pothole-detection/runs/checkpoints/pretrain/best.pt
-  lr0: 0.0001             # lower LR for fine-tuning
+  augmentation_config: configs/presets/traffic-night-finetune-v1.yaml
+  source_weights: /home/jmto_lab/projects/YOLO-Pipeline/output/vehiclePlateDetection/pretrain/run_002/weights/best.pt
+  lr0: 0.0005             # moderate initial LR for incremental fine-tuning
   epochs: 150
 
 # --- Device ---
@@ -76,3 +78,21 @@ device: "0"               # "0" | "0,1,2,3" | "cpu"
 # Backend selected in environment config (wandb | mlflow)
 log_artifacts: true
 log_interval: 10          # log metrics every N batches
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

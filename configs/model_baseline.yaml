@@ -1,9 +1,9 @@
 # Model baseline configuration
 # Switch between YOLO11n-seg and YOLO26n-seg as starting points.
 
-architecture: yolo11n-seg    # yolo11n-seg | yolo26n-seg
+architecture: yolo26n-seg    # yolo11n-seg | yolo26n-seg
 pretrained: true
-weights: yolo11n-seg.pt      # Ultralytics model hub weight name or local path
+weights: yolo26n-seg.pt      # Ultralytics model hub weight name or local path
 
 # Input/output
 nc: 1                        # must match data.yaml nc
