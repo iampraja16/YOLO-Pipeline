@@ -1,0 +1,20 @@
+[Unit]
+Description=YOLO Pipeline tmux worker host
+
+[Service]
+Type=exec
+User=yolo
+Group=yolo
+Environment=SHELL=/bin/sh
+RuntimeDirectory=yolo-tmux
+RuntimeDirectoryMode=0700
+UMask=0027
+ExecStart=/usr/bin/tmux -S /run/yolo-tmux/worker.sock -f /dev/null -D
+ExecStartPost=/bin/sh -ec 'until /usr/bin/tmux -S /run/yolo-tmux/worker.sock -N show-options -s -v exit-empty >/dev/null 2>&1; do sleep 0.1; done'
+TimeoutStartSec=10s
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

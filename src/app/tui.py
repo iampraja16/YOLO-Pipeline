@@ -10,7 +10,7 @@ from textual.screen import Screen
 from textual.containers import VerticalScroll, Horizontal
 from textual.widgets import Header, Footer, Label, ListView, ListItem, Input, Button, Static, TextArea, DirectoryTree
 from . import runner, projects
-from .augmentation import PRESETS, resolve, save_preset
+from .augmentation import preset_directory, resolve, save_preset
 
 class Menu(Screen):
     BINDINGS=[('escape','back','Kembali')]
@@ -243,15 +243,15 @@ class TrainingApp(App):
         aug={'mode':'ultralytics'}
         preset_name=None
         if mode=='preset':
-            name=await nav.ask(self.menu,'Pilih preset',[(p.stem,p.stem) for p in sorted(PRESETS.glob('*.yaml'))])
+            name=await nav.ask(self.menu,'Pilih preset',[(p.stem,p.stem) for p in sorted(preset_directory().glob('*.yaml'))])
             if name is None:return
             aug={'mode':'preset','name':name}
         elif mode in ('modify','add'):
             name=''
-            text=(PRESETS/'traffic-counting-v1.yaml').read_text(encoding='utf-8')
+            text=(preset_directory()/'traffic-counting-v1.yaml').read_text(encoding='utf-8')
             if mode=='modify':
-                selected=await nav.ask(self.menu,'Pilih preset untuk dimodifikasi',[(p.stem,p.stem) for p in sorted(PRESETS.glob('*.yaml'))])
-                text=(PRESETS/(selected+'.yaml')).read_text(encoding='utf-8')
+                selected=await nav.ask(self.menu,'Pilih preset untuk dimodifikasi',[(p.stem,p.stem) for p in sorted(preset_directory().glob('*.yaml'))])
+                text=(preset_directory()/(selected+'.yaml')).read_text(encoding='utf-8')
                 name=selected+'-custom'
             values=await nav.ask(self.form,'Modifikasi preset' if mode=='modify' else 'Tambah preset',[
                 ('name','Nama preset baru (preset asli tetap tersimpan)',name),
@@ -260,7 +260,7 @@ class TrainingApp(App):
             import re
             if not re.fullmatch(r'[A-Za-z0-9_-]+',preset_name):
                 raise ValueError('Nama preset hanya boleh huruf, angka, _ dan -')
-            if (PRESETS/(preset_name+'.yaml')).exists() and preset_name not in nav.saved_presets:
+            if (preset_directory()/(preset_name+'.yaml')).exists() and preset_name not in nav.saved_presets:
                 raise ValueError('Nama preset sudah ada. Gunakan nama baru.')
             aug={'mode':'custom','config':yaml.safe_load(values['yaml'])}
             if preset_name in nav.saved_presets and nav.saved_presets[preset_name]!=aug['config']:

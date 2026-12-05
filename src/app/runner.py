@@ -13,29 +13,31 @@ import yaml
 from .augmentation import resolve, kwargs
 from . import tuning
 ROOT = Path(__file__).resolve().parents[2]
-OUTPUT = ROOT / 'output'
+OUTPUT = Path(os.getenv('YOLO_APP_OUTPUT') or ROOT / 'output').resolve()
 
 def write(path, value):
     tmp = path.with_suffix('.tmp')
     tmp.write_text(json.dumps(value, default=str), encoding='utf-8')
     tmp.replace(path)
 
-def locate(run_id):
+def locate(run_id, output=None):
+    output = OUTPUT if output is None else output
     if '/' in run_id:
         parts=run_id.split('/')
         if not all(re.fullmatch(r'[A-Za-z0-9_-]+',part) for part in parts):
             raise ValueError('Invalid run path')
-        path=OUTPUT.joinpath(*parts)
+        path=output.joinpath(*parts)
         matches=[path] if (path/'status.json').is_file() else []
     else:
-        matches=[p.parent for p in history() if p.parent.name==run_id]
+        matches=[p.parent for p in history(output) if p.parent.name==run_id]
     if len(matches)!=1:
         raise ValueError('Run not found or ambiguous; use PROJECT/STAGE/RUN_ID')
     return matches[0]
 
 
-def history():
-    return sorted([*OUTPUT.glob('*/*/status.json'),*OUTPUT.glob('*/*/*/status.json')],reverse=True)
+def history(output=None):
+    output = OUTPUT if output is None else output
+    return sorted([*output.glob('*/*/status.json'),*output.glob('*/*/*/status.json')],reverse=True)
 
 
 def project_name(run):
@@ -102,12 +104,21 @@ def validate(data_path, task, allow_background=False):
     data['path'] = str(base.resolve())
     return data, manifest
 
-def launch(config, resume_path=None):
-    if sys.platform != 'linux': raise ValueError('Training runner requires Linux and tmux')
-    subprocess.run(['tmux','-V'],check=True,capture_output=True)
+def require_idle():
     for state_path in history():
         if status(state_path.parent)["state"] in ("starting", "running", "stopping"):
-            raise ValueError("Another training job is active")
+            raise ValueError("Job lain masih memakai runner.")
+
+
+def record_operation(run, operation):
+    if operation:
+        write(OUTPUT / '.web-jobs' / (operation + '.run.json'), run.relative_to(OUTPUT).as_posix())
+
+
+def launch(config, resume_path=None, *, operation=None):
+    if sys.platform != 'linux': raise ValueError('Training runner requires Linux and tmux')
+    subprocess.run(['tmux','-V'],check=True,capture_output=True)
+    require_idle()
     if resume_path:
         run = resume_path
         if job_kind(run)!='training':raise ValueError('Detect/Reformat tidak mendukung resume. Jalankan job baru.')
@@ -146,6 +157,7 @@ def launch(config, resume_path=None):
         write(run/'environment.json',versions)
     if (run/'stop').exists(): (run/'stop').unlink()
     command = [sys.executable,'-m','src.app','worker',str(run)]+(['--resume'] if resume_path else [])
+    record_operation(run, operation)
     spawn_worker(run,command)
     return run
 
@@ -245,10 +257,18 @@ def worker(run, resume=False):
             finish('failed',error=str(exc),exit_code=1)
             raise
 
+def tmux_client(*, no_start=False):
+    socket = os.getenv('YOLO_WEB_TMUX_SOCKET')
+    if socket:
+        # Use the worker unit's exact socket and never start a server from this client.
+        return ['tmux', '-S', socket, '-N']
+    return ['tmux', '-N'] if no_start else ['tmux']
+
+
 def status(run):
     result=json.loads((run/'status.json').read_text(encoding="utf-8"))
     if result['state'] in ('running','starting','stopping') and sys.platform=='linux':
-        alive=subprocess.run(['tmux','has-session','-t',session_name(run)],capture_output=True).returncode==0
+        alive=subprocess.run([*tmux_client(),'has-session','-t',session_name(run)],capture_output=True).returncode==0
         if not alive: result.update(state='interrupted',error='Worker session ended')
     return result
 
@@ -257,29 +277,44 @@ def job_kind(run):
     return json.loads((run/'task.json').read_text(encoding='utf-8'))['kind'] if (run/'task.json').exists() else 'training'
 
 
+def tmux_reachable():
+    try:
+        probe = subprocess.run([*tmux_client(no_start=True), 'show-options', '-s', '-v', 'exit-empty'],
+                               capture_output=True, timeout=2)
+        return probe.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 def spawn_worker(run,command):
     write(run/'status.json',dict(state='starting',run_id=run.name,kind=job_kind(run)))
-    shell=shlex.join(command)+' >> '+shlex.quote(str(run/'train.log'))+' 2>&1'
+    worker_env = [f"YOLO_APP_OUTPUT={OUTPUT}"]
+    if os.getenv("YOLO_WEB_PRESETS"):
+        worker_env.append(f"YOLO_WEB_PRESETS={os.environ['YOLO_WEB_PRESETS']}")
+    shell=shlex.join(['env', *worker_env, *command])+' >> '+shlex.quote(str(run/'train.log'))+' 2>&1'
     try:
-        subprocess.run(['tmux','new-session','-d','-s',session_name(run),'-c',str(ROOT),shell],check=True)
+        subprocess.run([*tmux_client(),'new-session','-d','-s',session_name(run),'-c',str(ROOT),shell],check=True)
     except Exception as exc:
         write(run/'status.json',dict(state='failed',error=str(exc),exit_code=1,kind=job_kind(run)))
         raise
 
 
-def launch_tool(action,project,source,output,weights=None,conf=0.25):
+def launch_tool(action,project,source,output,weights=None,conf=0.25,*,operation=None):
     from .projects import check_tool_source, tool_command
     if sys.platform!='linux':raise ValueError('Job runner membutuhkan Linux dan tmux')
     if action not in ('detection','reformat'):raise ValueError('Jenis job tidak didukung')
     project=project or '_utilities'
     if not re.fullmatch(r'[A-Za-z0-9_-]+',project):raise ValueError('Nama proyek tidak valid')
     subprocess.run(['tmux','-V'],check=True,capture_output=True)
+    if operation:
+        require_idle()
     check_tool_source(action,source)
     command=tool_command(action,project,source,output,weights=weights,conf=conf)
     command.insert(1,'-u')
     run_id=action+'_'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')+'_'+uuid.uuid4().hex[:8]
     run=OUTPUT/project/run_id; run.mkdir(parents=True)
-    write(run/'task.json',dict(kind=action,source=str(source),output=str(output),command=command,created_at=datetime.now(timezone.utc).isoformat()))
+    write(run/'task.json',dict(kind=action,source=str(source),output=str(output),command=command,created_at=datetime.now(timezone.utc).isoformat(),web_operation=operation))
+    record_operation(run, operation)
     spawn_worker(run,[sys.executable,'-m','src.app','tool-worker',str(run)])
     return run
 
@@ -290,6 +325,9 @@ def execute_tool(run):
     write(run/'status.json',dict(base,state='running',pid=os.getpid()))
     try:
         result=subprocess.run(task['command'],cwd=ROOT)
+        if result.returncode == 0 and task['kind'] == 'detection' and task.get('web_operation'):
+            from .cvat_archive import write_cvat_archive
+            write_cvat_archive(Path(task['output']))
         state='completed' if result.returncode==0 else 'failed'
         write(run/'status.json',dict(base,state=state,exit_code=result.returncode))
     except BaseException as exc:

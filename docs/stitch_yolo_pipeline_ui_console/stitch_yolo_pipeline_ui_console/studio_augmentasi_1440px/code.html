@@ -1,0 +1,373 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Studio Augmentasi — YOLO Pipeline</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#13664E',
+        'primary-hover': '#0F523F',
+        'on-primary': '#FFFFFF',
+        'primary-tint': '#E6F2EE',
+        'on-primary-tint': '#13664E',
+        'surface': '#F5F5F0',
+        'on-surface': '#162E29',
+        'on-surface-muted': '#536660',
+        'surface-panel': '#FFFFFF',
+        'on-surface-panel': '#162E29',
+        'surface-subtle': '#EEF2EE',
+        'on-surface-subtle': '#162E29',
+        'outline': '#DBE2DC',
+        'outline-strong': '#B8C4BC',
+        'sidebar': '#102923',
+        'on-sidebar': '#F5F5F0',
+        'on-sidebar-muted': '#9FB3AC',
+        'sidebar-active': '#1B4037',
+        'on-sidebar-active': '#FFFFFF',
+        'viewport': '#161B1A',
+        'on-viewport': '#F5F5F0',
+        'success-container': '#EAF7ED',
+        'on-success-container': '#166534',
+        'warning-container': '#FFF4DF',
+        'on-warning-container': '#92400E',
+        'error-container': '#FFF0EF',
+        'on-error-container': '#B91C1C',
+        'neutral-container': '#E9ECE9',
+        'on-neutral-container': '#3B4B46',
+        'annotation-plate': '#22C55E',
+        'annotation-secondary': '#F59E0B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'space-1': '4px',
+        'space-2': '8px',
+        'space-3': '12px',
+        'space-4': '16px',
+        'space-6': '24px',
+        'space-8': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar Desktop -->
+    <aside class="w-[232px] shrink-0 bg-sidebar text-on-sidebar min-h-[1024px] flex flex-col justify-between p-4 border-r border-outline" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-6">
+        <div class="px-2 pt-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded bg-primary flex items-center justify-center text-on-primary">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">center_focus_strong</span>
+            </span>
+            <div>
+              <p class="font-title text-title-md text-on-sidebar" data-design-text-token="title-md">YOLO Pipeline</p>
+              <p class="font-label text-label-sm text-on-sidebar-muted" data-design-text-token="label-sm">Konsol On-Prem</p>
+            </div>
+          </div>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-1">
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-sidebar-muted hover:bg-sidebar-active hover:text-on-sidebar-active font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">history</span>
+            <span data-design-text-token="label-lg">Riwayat run</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-sidebar-muted hover:bg-sidebar-active hover:text-on-sidebar-active font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder_managed</span>
+            <span data-design-text-token="label-lg">Dataset</span>
+          </a>
+          <a href="#" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded bg-sidebar-active text-on-sidebar-active font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg">Augmentasi</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-sidebar-muted hover:bg-sidebar-active hover:text-on-sidebar-active font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">model_training</span>
+            <span data-design-text-token="label-lg">Training &amp; Detect</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="px-3 py-2.5 rounded bg-sidebar-active text-on-sidebar flex items-center gap-2.5">
+        <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Worker aktif" class="inline-block w-2.5 h-2.5 rounded-full bg-annotation-plate shrink-0"></span>
+        <div class="min-w-0">
+          <p class="font-label text-label-sm text-on-sidebar" data-design-text-token="label-sm">Worker Linux · Siap</p>
+          <p class="font-mono text-mono-xs text-on-sidebar-muted truncate" data-design-text-token="mono-xs">renderer-cpu · 0ms antrean</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 min-w-0 p-6 flex flex-col gap-6">
+      <!-- Header & Toolbar -->
+      <header class="flex flex-wrap items-center justify-between gap-4 border-b border-outline pb-4">
+        <div>
+          <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Studio augmentasi</h1>
+          <p class="font-body text-body-sm text-on-surface-muted mt-0.5" data-design-text-token="body-sm">Uji efek transformasi pada sampel dataset sebelum diterapkan ke draf training.</p>
+        </div>
+
+        <div class="flex flex-wrap items-end gap-3">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Dataset terbit</span>
+            <select class="px-3 py-2 rounded border border-outline-strong bg-surface-panel font-mono text-mono-sm text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+              <option selected>pelat-malam-v2 (960 train · 240 val)</option>
+              <option>koridor-timur-v1 (420 train · 105 val)</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Sampel (split train)</span>
+            <select class="px-3 py-2 rounded border border-outline-strong bg-surface-panel font-mono text-mono-sm text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+              <option selected>frame_0187.jpg</option>
+              <option>frame_0192.jpg (background)</option>
+              <option>frame_0204.jpg</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-1 w-24">
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Seed</span>
+            <input type="number" value="42" class="px-3 py-2 rounded border border-outline-strong bg-surface-panel font-mono text-mono-sm text-on-surface tabular-nums focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+          </label>
+
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded bg-surface-panel text-on-surface border border-outline-strong font-label text-label-lg hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">casino</span>
+            <span data-design-text-token="label-lg">Acak ulang</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Split: Inspeksi Citra + Panel Resep -->
+      <div class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-6 items-start">
+        <!-- Area Inspeksi -->
+        <section aria-label="Area inspeksi citra" class="bg-surface-panel border border-outline rounded-lg p-4 flex flex-col gap-4">
+          <!-- Kontrol Viewport -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline">
+            <div class="flex items-center gap-3">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked class="rounded border-outline-strong text-primary focus:ring-primary">
+                <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Tampilkan anotasi (1 kelas: pelat)</span>
+              </label>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-mono-xs text-on-surface-muted px-2 py-1 rounded bg-surface-subtle tabular-nums" data-design-text-token="mono-xs">Zoom 125% · Sinkron</span>
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Perkecil citra" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-panel text-on-surface border border-outline hover:bg-surface-subtle">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">zoom_out</span>
+              </button>
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Perbesar citra" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-panel text-on-surface border border-outline hover:bg-surface-subtle">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">zoom_in</span>
+              </button>
+              <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded text-primary font-label text-label-lg hover:bg-primary-tint">
+                <span data-design-text-token="label-lg">Reset zoom</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dual Viewport Asli & Hasil -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Asli -->
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Asli</span>
+                <span class="font-mono text-mono-xs text-on-surface-muted tabular-nums" data-design-text-token="mono-xs">1280 × 960 px · train</span>
+              </div>
+              <div class="relative aspect-[4/3] w-full rounded bg-viewport overflow-hidden border border-outline">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrA0C0SuKTG3TvjWCp09XxzWrZIIV8_lZ7cbv47TCx9eihsLCez-clbmmh83CLxojiATRRZvKL6E7pWoLSTlUfQdGBDVv5qotehm1FBqyK0j0smVdEsaALSxWwVVI-vUg8ug01tzM4ub9Js59dHiepfK7hInDNtqZSMcYB5WWCsod-QMx5BEQ8VnkrXPDM4zoVegg8zDJBtqio3pUEOBUKKSaEYbq9NfxPjxohwnuuaQPr4Mia3LqjfuAd0zEwSTTBmkaQ" alt="Citra asli lalu lintas malam frame_0187.jpg dengan kendaraan di jalur tengah" class="w-full h-full object-cover scale-110">
+                <!-- Overlay Bounding Box Pelat -->
+                <div class="absolute left-[44%] top-[58%] w-[13%] h-[8%] border-2 border-annotation-plate rounded-sm">
+                  <span class="absolute -top-5 left-0 px-1.5 py-0.5 rounded-sm bg-annotation-plate text-on-surface font-mono text-mono-xs font-medium leading-none">pelat</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hasil -->
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Hasil</span>
+                  <span data-component-id="badge-running" data-component-type="badge" data-component-variant="status" role="status" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-tint text-on-primary-tint font-label text-label-sm">
+                    <span class="material-symbols-outlined text-[13px]" aria-hidden="true">science</span>
+                    <span data-design-text-token="label-sm">Coba efek</span>
+                  </span>
+                </div>
+                <span class="font-mono text-mono-xs text-on-surface-muted tabular-nums" data-design-text-token="mono-xs">640 × 480 px · seed 42</span>
+              </div>
+              <div class="relative aspect-[4/3] w-full rounded bg-viewport overflow-hidden border border-outline">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCaBRJxzmsC80amjFoDK7gfroc-3ZWe9gU8yCFLNCy7c8k7ctkvFnhi6_7qvyYPVvNd0CK4vB01GvE5LsHFmSCZVefL4sHUz7zT-feR4QZvOL4KEqfgfKA9-Rf2Vn0nRlpZHbke48f9yYZtkOkMEmqpp9Q6QYrVUbCnej-DlKpdnf-kInIJgQpq1CU0MJVJNnZqrkMMPo89CWLfIFi4yBowQG0DafA9diVoeGrq9PXD0oee63jOof1XrHXubWGMsNs" alt="Citra hasil augmentasi Motion blur pada frame_0187.jpg" class="w-full h-full object-cover scale-110">
+                <!-- Overlay Bounding Box Pelat -->
+                <div class="absolute left-[44%] top-[58%] w-[13%] h-[8%] border-2 border-annotation-plate rounded-sm">
+                  <span class="absolute -top-5 left-0 px-1.5 py-0.5 rounded-sm bg-annotation-plate text-on-surface font-mono text-mono-xs font-medium leading-none">pelat</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status Render & Konteks Hasil -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-outline">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px] text-on-success-container" aria-hidden="true">check_circle</span>
+              <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">
+                Transformasi <strong>Motion blur</strong> diterapkan (kernel 4 px). Periksa keterbacaan karakter pelat pada hasil.
+              </p>
+            </div>
+            <span class="font-mono text-mono-xs text-on-surface-muted tabular-nums" data-design-text-token="mono-xs">Render CPU: 38 ms</span>
+          </div>
+        </section>
+
+        <!-- Panel Resep (~340px) -->
+        <aside aria-label="Panel resep augmentasi" class="bg-surface-panel border border-outline rounded-lg p-4 flex flex-col gap-5">
+          <div class="flex items-center justify-between border-b border-outline pb-3">
+            <div>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Resep</h2>
+              <p class="font-mono text-mono-xs text-on-surface-muted mt-0.5" data-design-text-token="mono-xs">Asal: preset pelat-malam</p>
+            </div>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Draf diubah</span>
+          </div>
+
+          <!-- Mode Resep -->
+          <div class="grid grid-cols-3 gap-1 p-1 rounded bg-surface-subtle border border-outline">
+            <button type="button" class="px-2 py-1.5 rounded-sm font-label text-label-sm text-on-surface-muted hover:text-on-surface" data-design-text-token="label-sm">Bawaan</button>
+            <button type="button" class="px-2 py-1.5 rounded-sm bg-surface-panel text-on-surface font-label text-label-sm border border-outline" data-design-text-token="label-sm">Preset</button>
+            <button type="button" class="px-2 py-1.5 rounded-sm font-label text-label-sm text-on-surface-muted hover:text-on-surface" data-design-text-token="label-sm">Kustom</button>
+          </div>
+
+          <!-- Efek Aktif: Motion Blur -->
+          <div class="flex flex-col gap-3 p-3.5 rounded border border-primary bg-primary-tint/30">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <input type="checkbox" checked aria-label="Aktifkan Motion blur" class="rounded border-outline-strong text-primary focus:ring-primary">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Motion blur</span>
+              </div>
+              <span class="font-mono text-mono-xs text-primary" data-design-text-token="mono-xs">Aktif</span>
+            </div>
+
+            <!-- Probabilitas -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <label for="prob-blur" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Probabilitas (%)</label>
+                <span class="font-mono text-mono-xs text-on-warning-container tabular-nums" data-design-text-token="mono-xs">10% → 20%</span>
+              </div>
+              <input id="prob-blur" type="number" value="20" min="0" max="100" class="w-full px-2.5 py-1.5 rounded border border-outline-strong bg-surface-panel font-mono text-mono-sm text-on-surface tabular-nums focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+            </div>
+
+            <!-- Kernel Min / Max terpisah -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Kernel min (px)</span>
+                <input type="number" value="3" min="3" max="15" step="2" class="w-full px-2.5 py-1.5 rounded border border-outline-strong bg-surface-panel font-mono text-mono-sm text-on-surface tabular-nums focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Kernel max (px)</span>
+                <input type="number" value="5" min="3" max="15" step="2" class="w-full px-2.5 py-1.5 rounded border border-outline-strong bg-surface-panel font-mono text-mono-sm text-on-surface tabular-nums focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+              </label>
+            </div>
+          </div>
+
+          <!-- Efek Lain -->
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between px-3 py-2.5 rounded border border-outline bg-surface-panel">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="rounded border-outline-strong text-primary focus:ring-primary">
+                <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">HSV Value</span>
+              </label>
+              <span class="font-mono text-mono-xs text-on-surface-muted" data-design-text-token="mono-xs">0%</span>
+            </div>
+            <div class="flex items-center justify-between px-3 py-2.5 rounded border border-outline bg-surface-panel">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="rounded border-outline-strong text-primary focus:ring-primary">
+                <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Mosaic</span>
+              </label>
+              <span class="font-mono text-mono-xs text-on-surface-muted" data-design-text-token="mono-xs">0%</span>
+            </div>
+          </div>
+
+          <!-- Pengaturan Lanjutan -->
+          <details class="border-t border-outline pt-3">
+            <summary class="font-label text-label-lg text-on-surface cursor-pointer select-none">Pengaturan lanjutan</summary>
+            <div class="grid grid-cols-2 gap-2.5 mt-3">
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Ukuran input</span>
+                <input type="number" value="640" step="32" class="w-full px-2.5 py-1.5 rounded border border-outline bg-surface-panel font-mono text-mono-sm text-on-surface tabular-nums">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Konteks epoch</span>
+                <input type="text" value="1 / 100" class="w-full px-2.5 py-1.5 rounded border border-outline bg-surface-panel font-mono text-mono-sm text-on-surface tabular-nums">
+              </label>
+            </div>
+          </details>
+
+          <!-- Dua Cara Mencoba -->
+          <div class="grid grid-cols-2 gap-2.5 border-t border-outline pt-4">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-surface-panel text-on-surface border border-outline-strong font-label text-label-lg hover:bg-surface-subtle">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">science</span>
+              <span data-design-text-token="label-lg">Coba efek</span>
+            </button>
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-surface-panel text-on-surface border border-outline-strong font-label text-label-lg hover:bg-surface-subtle">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">layers</span>
+              <span data-design-text-token="label-lg">Coba resep</span>
+            </button>
+          </div>
+
+          <!-- Handoff -->
+          <div class="flex flex-col gap-2 border-t border-outline pt-4">
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+              <span data-design-text-token="label-lg">Gunakan untuk training</span>
+            </button>
+            <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded text-primary font-label text-label-lg hover:bg-primary-tint">
+              <span data-design-text-token="label-lg">Simpan sebagai preset baru</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

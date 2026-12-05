@@ -1,0 +1,333 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Riwayat Run — YOLO Pipeline</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#13664E',
+        'primary-hover': '#0F523F',
+        'on-primary': '#FFFFFF',
+        'primary-tint': '#E6F2EE',
+        'on-primary-tint': '#13664E',
+        'surface': '#F5F5F0',
+        'on-surface': '#162E29',
+        'on-surface-muted': '#536660',
+        'surface-panel': '#FFFFFF',
+        'on-surface-panel': '#162E29',
+        'surface-subtle': '#EEF2EE',
+        'on-surface-subtle': '#162E29',
+        'outline': '#DBE2DC',
+        'outline-strong': '#B8C4BC',
+        'sidebar': '#102923',
+        'on-sidebar': '#F5F5F0',
+        'on-sidebar-muted': '#9FB3AC',
+        'sidebar-active': '#1B4037',
+        'on-sidebar-active': '#FFFFFF',
+        'viewport': '#161B1A',
+        'on-viewport': '#F5F5F0',
+        'success-container': '#EAF7ED',
+        'on-success-container': '#166534',
+        'warning-container': '#FFF4DF',
+        'on-warning-container': '#92400E',
+        'error-container': '#FFF0EF',
+        'on-error-container': '#B91C1C',
+        'neutral-container': '#E9ECE9',
+        'on-neutral-container': '#3B4B46',
+        'annotation-plate': '#22C55E',
+        'annotation-secondary': '#F59E0B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'space-1': '4px',
+        'space-2': '8px',
+        'space-3': '12px',
+        'space-4': '16px',
+        'space-6': '24px',
+        'space-8': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar Desktop -->
+    <aside class="w-[232px] shrink-0 bg-sidebar text-on-sidebar min-h-[1024px] flex flex-col justify-between p-4 border-r border-outline" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-6">
+        <div class="px-2 pt-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded bg-primary flex items-center justify-center text-on-primary">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">center_focus_strong</span>
+            </span>
+            <div>
+              <p class="font-title text-title-md text-on-sidebar" data-design-text-token="title-md">YOLO Pipeline</p>
+              <p class="font-label text-label-sm text-on-sidebar-muted" data-design-text-token="label-sm">Konsol On-Prem</p>
+            </div>
+          </div>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-1">
+          <a href="#" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded bg-sidebar-active text-on-sidebar-active font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">history</span>
+            <span data-design-text-token="label-lg">Riwayat run</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-sidebar-muted hover:bg-sidebar-active hover:text-on-sidebar-active font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder_managed</span>
+            <span data-design-text-token="label-lg">Dataset</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-sidebar-muted hover:bg-sidebar-active hover:text-on-sidebar-active font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg">Augmentasi</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-sidebar-muted hover:bg-sidebar-active hover:text-on-sidebar-active font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">model_training</span>
+            <span data-design-text-token="label-lg">Training &amp; Detect</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="px-3 py-2.5 rounded bg-sidebar-active text-on-sidebar flex items-center gap-2.5">
+        <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Worker aktif" class="inline-block w-2.5 h-2.5 rounded-full bg-annotation-plate shrink-0"></span>
+        <div class="min-w-0">
+          <p class="font-label text-label-sm text-on-sidebar" data-design-text-token="label-sm">Worker Linux · Aktif</p>
+          <p class="font-mono text-mono-xs text-on-sidebar-muted truncate" data-design-text-token="mono-xs">1 job berjalan · GPU 0</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 min-w-0 p-8 flex flex-col gap-6">
+      <!-- Header -->
+      <header class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Riwayat run</h1>
+          <p class="font-body text-body-sm text-on-surface-muted mt-1" data-design-text-token="body-sm">Pantau seluruh job training, Detect, dan utility Reformat pada worker on-prem.</p>
+        </div>
+
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
+          <span data-design-text-token="label-lg">Jalankan job</span>
+        </button>
+      </header>
+
+      <!-- Filter Bar dekat tabel -->
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex flex-wrap items-end gap-3">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Proyek</span>
+            <select class="min-w-[260px] px-3 py-2 rounded border border-outline-strong bg-surface-panel font-body text-body-sm text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+              <option selected>Semua proyek</option>
+              <option>pelat-kendaraan</option>
+              <option>pemantauan-lalu-lintas-koridor-timur</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Status</span>
+            <select class="px-3 py-2 rounded border border-outline-strong bg-surface-panel font-body text-body-sm text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+              <option selected>Semua status</option>
+              <option>Berjalan</option>
+              <option>Selesai</option>
+              <option>Terhenti</option>
+              <option>Gagal</option>
+            </select>
+          </label>
+        </div>
+
+        <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">Diperbarui otomatis setiap 5 dtk</span>
+      </div>
+
+      <!-- Tabel Run -->
+      <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="bg-surface-panel border border-outline rounded-lg overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-surface-subtle border-b border-outline">
+              <tr>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Run</span></th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Proyek / Stage</span></th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Jenis job</span></th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Status</span></th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-muted text-right"><span data-design-text-token="label-sm">Diperbarui</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline">
+              <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                <td class="px-4 py-3.5">
+                  <a href="#" class="font-mono text-mono-sm text-primary font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+                    <span data-design-text-token="mono-sm">pelat-kendaraan/finetune/run_001</span>
+                  </a>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">pelat-kendaraan · fine-tune</span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Training (detect)</span>
+                </td>
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                  <span data-component-id="badge-running" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-tint text-on-primary-tint font-label text-label-sm whitespace-nowrap">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">autorenew</span>
+                    <span data-design-text-token="label-sm">Berjalan · Epoch 42/100</span>
+                  </span>
+                </td>
+                <td class="px-4 py-3.5 text-right tabular-nums">
+                  <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">2 mnt lalu</span>
+                </td>
+              </tr>
+
+              <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                <td class="px-4 py-3.5">
+                  <a href="#" class="font-mono text-mono-sm text-primary font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+                    <span data-design-text-token="mono-sm">pelat-kendaraan/pretrain/run_001</span>
+                  </a>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">pelat-kendaraan · pretrain</span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Training (detect)</span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                    <span data-design-text-token="label-sm">Selesai</span>
+                  </span>
+                </td>
+                <td class="px-4 py-3.5 text-right tabular-nums">
+                  <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">1 jam lalu</span>
+                </td>
+              </tr>
+
+              <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                <td class="px-4 py-3.5">
+                  <a href="#" class="font-mono text-mono-sm text-primary font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+                    <span data-design-text-token="mono-sm">pelat-kendaraan/detect/run_002</span>
+                  </a>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">pelat-kendaraan · detect</span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Detect (koridor-timur-malam)</span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                    <span data-design-text-token="label-sm">Selesai</span>
+                  </span>
+                </td>
+                <td class="px-4 py-3.5 text-right tabular-nums">
+                  <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">3 jam lalu</span>
+                </td>
+              </tr>
+
+              <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                <td class="px-4 py-3.5">
+                  <a href="#" class="font-mono text-mono-sm text-primary font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+                    <span data-design-text-token="mono-sm">pemantauan-lalu-lintas-koridor-timur/run_001</span>
+                  </a>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">pemantauan-lalu-lintas-koridor-timur · Legacy</span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Training (detect)</span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span data-component-id="badge-neutral" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-neutral-container text-on-neutral-container font-label text-label-sm">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">stop_circle</span>
+                    <span data-design-text-token="label-sm">Terhenti</span>
+                  </span>
+                </td>
+                <td class="px-4 py-3.5 text-right tabular-nums">
+                  <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Kemarin, 18:40</span>
+                </td>
+              </tr>
+
+              <tr class="hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                <td class="px-4 py-3.5">
+                  <a href="#" class="font-mono text-mono-sm text-primary font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+                    <span data-design-text-token="mono-sm">pelat-kendaraan/reformat/run_004</span>
+                  </a>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">pelat-kendaraan · utility</span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Reformat dataset</span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                    <span data-design-text-token="label-sm">Selesai</span>
+                  </span>
+                </td>
+                <td class="px-4 py-3.5 text-right tabular-nums">
+                  <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">2 hari lalu</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="px-4 py-3 bg-surface-subtle border-t border-outline flex flex-wrap items-center justify-between gap-4">
+          <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">Menampilkan 1–5 dari 14 run</span>
+          <div class="flex items-center gap-2">
+            <button type="button" disabled class="px-3 py-1.5 rounded bg-surface-subtle border border-outline font-label text-label-sm text-on-surface-muted cursor-not-allowed" data-design-text-token="label-sm">Sebelumnya</button>
+            <button type="button" class="px-3 py-1.5 rounded bg-surface-panel border border-outline-strong font-label text-label-sm text-on-surface hover:bg-surface" data-design-text-token="label-sm">Berikutnya</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

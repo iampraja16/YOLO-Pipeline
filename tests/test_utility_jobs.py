@@ -1,5 +1,6 @@
 """Detached utility jobs retain history independently of their caller."""
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -40,8 +41,12 @@ class UtilityJobTests(unittest.TestCase):
     def test_spawn_failure_is_recorded(self):
         with tempfile.TemporaryDirectory() as tmp:
             run=Path(tmp)
-            with patch.object(runner.subprocess,'run',side_effect=OSError('tmux unavailable')):
+            with patch.dict(os.environ, {'YOLO_WEB_TMUX_SOCKET': '/run/yolo-tmux/worker.sock'}), patch.object(
+                runner.subprocess, 'run', side_effect=OSError('tmux unavailable'),
+            ) as execute:
                 with self.assertRaises(OSError):runner.spawn_worker(run,['python','worker'])
+                self.assertEqual(execute.call_count, 1)
+                self.assertEqual(execute.call_args.args[0][:5], ['tmux', '-S', '/run/yolo-tmux/worker.sock', '-N', 'new-session'])
             self.assertEqual(json.loads((run/'status.json').read_text())['state'],'failed')
 
     def test_worker_exception_is_recorded(self):

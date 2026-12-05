@@ -6,6 +6,10 @@ Traffic/night augmentation setup, stage presets, image-build checks and validati
 
 Production-grade training pipeline untuk model deteksi & segmentasi lubang jalan (pothole), dirancang untuk deployment di **NVIDIA Jetson Orin NX** dengan kamera **ZED X** di kendaraan yang bergerak 60–100 km/jam.
 
+Web menyediakan impor dataset, studio augmentasi, Training dan Detect, serta riwayat dengan log dan unduhan artefak. [Jalankan web dan worker](SETUP.md#training-dan-detect-fase-4).
+
+Konfigurasi systemd dan Nginx, smoke test, backup, dan prosedur rollback tersedia di [runbook pilot on-prem](deploy/web/README.md).
+
 ---
 
 ## Arsitektur Pipeline

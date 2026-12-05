@@ -9,10 +9,111 @@ for stage presets and Linux system dependencies.
 
 ## Daftar Isi
 
+- [Web baca-saja fase 1](#web-baca-saja-fase-1)
+- [Impor dataset web fase 2](#impor-dataset-web-fase-2)
+- [Preview augmentasi fase 3](#preview-augmentasi-fase-3)
+- [Training dan Detect fase 4](#training-dan-detect-fase-4)
+- [Persiapan pilot on-prem fase 5](#persiapan-pilot-on-prem-fase-5)
+
 1. [Google Colab](#1-google-colab)
 2. [On-Premise Server (Headless)](#2-on-premise-server-headless)
 3. [Komponen Opsional](#3-komponen-opsional)
 4. [Referensi Cepat](#4-referensi-cepat)
+
+---
+
+## Web baca-saja fase 1
+
+Gunakan Python 3.10+ dan Node 20.19+ pada jalur 20 atau Node 22.12+. Jalankan perintah dari root repo dengan environment Python yang sudah diaktifkan.
+
+```sh
+python -m pip install -r requirements-web.txt
+npm --prefix web ci
+python -m tests.web_fixture
+```
+
+Fixture membuat riwayat sementara yang terpisah dari direktori `output/` repo. Di terminal kedua jalankan `npm --prefix web run dev` dan buka [http://127.0.0.1:5173](http://127.0.0.1:5173). Di Windows PowerShell, gunakan `npm.cmd` jika eksekusi `npm.ps1` diblokir. Pilih proyek **traffic** dan buka `run_001` di pretrain dan finetune. Proyek pemeriksaan jalur lama memiliki `run_001` dalam layout legacy. Unduhan `best.pt` dari fixture berisi byte uji.
+
+Untuk membaca salinan output tertentu, atur `YOLO_WEB_OUTPUT` ke direktori induk proyek, lalu jalankan API berikut sebagai pengganti server fixture. API memakai `output/` repo saat variabel kosong atau tidak diatur.
+
+```sh
+python -m uvicorn src.app.web:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+Spesifikasi OpenAPI tersedia di [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). Vite meneruskan `/api` ke port 8000. Gunakan `YOLO_API_ORIGIN` untuk mengganti alamat backend. Jalankan `npm --prefix web run build` untuk validasi TypeScript dan menghasilkan `web/dist/`. Untuk pilot di jaringan tim, layani bundle dan API dari origin yang sama di belakang akses operator dan TLS. Arahkan tautan langsung `/runs/<id>` ke `index.html`.
+
+Untuk mengulang pengujian web lokal:
+
+```sh
+python -m pip install pytest httpx==0.28.1
+python -m pytest -q tests/test_web.py
+cd web
+npx playwright install chromium
+npm test
+```
+
+Playwright menjalankan API dengan fixture dan Vite pada port 8179 dan 5179. Untuk memakai Chrome yang sudah terpasang, atur `YOLO_TEST_BROWSER=chrome` dan jalankan `npm test` dari direktori yang sama. Bukti baseline dan batas pilot tersedia di [rancangan teknis](docs/rancangan-teknis-web.md#hasil-fase-0-dan-1).
+
+## Impor dataset web fase 2
+
+Gunakan virtualenv web terpisah dari training karena keduanya mengunci versi Pillow sendiri. Untuk mencoba dengan aman, ikuti langkah fixture di atas. Buka **Impor dataset** dan pilih **CVAT contoh**. Setelah inspeksi selesai, lihat sampel, lalu publikasikan dengan nama dataset baru. Fixture dibersihkan ketika server uji berhenti.
+
+Untuk memakai sumber server, atur direktori yang dimiliki akun layanan sebelum menjalankan Uvicorn.
+
+| Variabel | Penggunaan |
+|---|---|
+| `YOLO_WEB_DATASETS` | Root output impor. Aktifkan fitur impor dengan mengatur root ini. Dataset terbit berada di `<root>/<nama>/data.yaml`. Pakai root lokal yang bisa dibaca trainer. |
+| `YOLO_WEB_IMPORT_ROOTS` | Direktori induk folder ekspor yang ditawarkan di layar. Pisahkan beberapa root dengan `:` di Linux atau `;` di Windows. Gunakan direktori terpisah dari root output impor. |
+| `YOLO_WEB_MAX_UPLOAD_BYTES` | Batas ZIP terkompresi. Default 2 GiB. |
+| `YOLO_WEB_MAX_EXPANDED_BYTES` | Batas ukuran hasil ekstraksi. Default 8 GiB. |
+| `YOLO_WEB_MAX_ARCHIVE_FILES` | Batas jumlah entri arsip. Default 100.000. |
+
+Browser dapat melanjutkan ZIP yang sama dengan memilih ulang berkas bila sesi tab sudah ditutup. Server menyimpan offset yang sudah diterima. Unggahan parsial kedaluwarsa setelah 24 jam tanpa aktivitas. ZIP lengkap tetap tersedia untuk inspeksi ulang dan dilepas setelah publikasi. Staging persisten berada di `<root>/.web-imports` pada volume yang sama dengan hasil. Dataset siap pakai berisi `data.yaml` serta `import-report.json`.
+
+Tempatkan layanan di belakang akses internal dan TLS untuk seluruh origin, termasuk `/api/v1/uploads/`. Izinkan metode `POST`, `HEAD`, `PATCH`, dan `DELETE` lewat proxy serta beri batas request yang dapat menampung satu potongan hingga 8 MiB. Arahkan tautan langsung `/imports` ke `index.html`. Pada pilot, ukur pemakaian disk puncak, uji restart unit layanan terhadap worker inspeksi, dan tetapkan batas serta retensi inspeksi yang ditinggalkan operator.
+
+```sh
+python -m pytest -q tests/test_dataset_import.py tests/test_resumable.py tests/test_import_web.py
+npm --prefix web run build
+npm --prefix web test
+```
+
+## Preview augmentasi fase 3
+
+Preview memakai Python dari environment trainer agar transformasi dan label mengikuti versi Ultralytics serta Albumentations proyek. Layanan API dapat tetap memakai virtualenv web. Di terminal **backend**, arahkan `YOLO_WEB_PREVIEW_PYTHON` ke executable Python trainer dengan path absolut.
+
+```powershell
+# Windows, jika environment ML proyek ini sudah tersedia
+$env:YOLO_WEB_PREVIEW_PYTHON = (Resolve-Path .\.tmp-augmentation-venv\Scripts\python.exe).Path
+python -m tests.web_fixture
+```
+
+Di terminal frontend, jalankan `npm.cmd --prefix web run dev`. Jalankan `npm.cmd --prefix web ci` saat instal pertama atau setelah lockfile berubah, dengan Vite berhenti. Buka `http://127.0.0.1:5173/preview`. Fixture menyediakan **preview-deteksi**, **preview-segmentasi**, dan salinan sementara preset.
+
+Untuk server, tetapkan `YOLO_WEB_PREVIEW_PYTHON` ke executable Linux trainer dan `YOLO_WEB_DATASETS` ke root dataset seperti pada fase 2. Preview memproses gambar dari split **train** di CPU. Untuk menyimpan preset lewat web, akun layanan memerlukan izin tulis pada direktori preset. `YOLO_WEB_PRESETS` dapat menunjuk salinan direktori `configs/presets` yang dipakai API dan runner. Arahkan tautan `/preview` ke `index.html` di proxy.
+
+## Training dan Detect fase 4
+
+Buka **Training & Detect** atau pilih **Job baru** dari riwayat. Di Studio Augmentasi, tombol **Gunakan untuk training** membawa resep, dataset, task, ukuran gambar, dan seed ke formulir. Tinjau ringkasan sebelum mengirim job. Di detail run, **Stop setelah checkpoint** menunggu worker menyimpan checkpoint. **Lanjutkan run** tersedia jika konfigurasi dan checkpoint mendukung resume. Hasil Detect menyediakan **Paket CVAT** untuk diunduh.
+
+Untuk penggunaan nyata, jalankan API pada Linux dengan `tmux`. Tetapkan variabel fase 2 dan 3, serta `YOLO_WEB_WORKER_PYTHON` ke executable Python pada environment ML yang punya akses GPU. Gunakan `YOLO_WEB_OUTPUT` untuk menyelaraskan root yang dibaca API dan ditulis worker. Akun layanan memerlukan akses tulis ke output serta akses ke sesi tmux yang digunakan runner.
+
+```bash
+export YOLO_WEB_OUTPUT="/path/ke/output"
+export YOLO_WEB_DATASETS="/path/ke/dataset-terbit"
+export YOLO_WEB_IMPORT_ROOTS="/path/ke/induk-folder-gambar"
+export YOLO_WEB_PREVIEW_PYTHON="/path/ke/venv-ml/bin/python"
+export YOLO_WEB_WORKER_PYTHON="$YOLO_WEB_PREVIEW_PYTHON"
+python -m uvicorn src.app.web:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+Checkpoint proyek terdaftar otomatis. Untuk checkpoint tambahan, arahkan `YOLO_WEB_WEIGHTS_ROOTS` ke direktori model yang disetujui, dengan pemisah `:` di Linux. Pada mode Detect, sumber gambar berasal dari folder anak dalam `YOLO_WEB_IMPORT_ROOTS`. Proxy perlu mengarahkan `/jobs` ke `index.html`.
+
+Pada fixture lokal, gunakan `python -m tests.web_fixture` dan frontend Vite. Job fixture memakai simulasi worker dan menyimpan hasil di direktori sementara. Untuk memilih dataset atau mengunduh paket CVAT sungguhan, sambungkan antarmuka ke backend Linux yang telah dikonfigurasi.
+
+## Persiapan pilot on-prem fase 5
+
+Gunakan [runbook pilot](deploy/web/README.md) untuk memasang Nginx dan dua unit systemd, memverifikasi pemisahan proses worker, melakukan smoke test, serta menguji backup dan rollback. Jalankan skenario penerimaan dengan proyek yang terisolasi di server. Alihkan titik masuk operator setelah bukti GPU, tmux, CVAT dan uji operator disetujui.
 
 ---
 

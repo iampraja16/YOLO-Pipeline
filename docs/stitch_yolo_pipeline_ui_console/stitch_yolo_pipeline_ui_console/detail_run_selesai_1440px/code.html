@@ -1,0 +1,255 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail Run — Selesai — YOLO Pipeline</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#13664E',
+        'primary-hover': '#0F523F',
+        'on-primary': '#FFFFFF',
+        'primary-tint': '#E6F2EE',
+        'on-primary-tint': '#13664E',
+        'surface': '#F5F5F0',
+        'on-surface': '#162E29',
+        'on-surface-muted': '#536660',
+        'surface-panel': '#FFFFFF',
+        'on-surface-panel': '#162E29',
+        'surface-subtle': '#EEF2EE',
+        'on-surface-subtle': '#162E29',
+        'outline': '#DBE2DC',
+        'outline-strong': '#B8C4BC',
+        'sidebar': '#102923',
+        'on-sidebar': '#F5F5F0',
+        'on-sidebar-muted': '#9FB3AC',
+        'sidebar-active': '#1B4037',
+        'on-sidebar-active': '#FFFFFF',
+        'viewport': '#161B1A',
+        'on-viewport': '#F5F5F0',
+        'success-container': '#EAF7ED',
+        'on-success-container': '#166534',
+        'warning-container': '#FFF4DF',
+        'on-warning-container': '#92400E',
+        'error-container': '#FFF0EF',
+        'on-error-container': '#B91C1C',
+        'neutral-container': '#E9ECE9',
+        'on-neutral-container': '#3B4B46',
+        'annotation-plate': '#22C55E',
+        'annotation-secondary': '#F59E0B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'space-1': '4px',
+        'space-2': '8px',
+        'space-3': '12px',
+        'space-4': '16px',
+        'space-6': '24px',
+        'space-8': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar Desktop -->
+    <aside class="w-[232px] shrink-0 bg-sidebar text-on-sidebar min-h-[1024px] flex flex-col justify-between p-4 border-r border-outline" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-6">
+        <div class="px-2 pt-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded bg-primary flex items-center justify-center text-on-primary">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">center_focus_strong</span>
+            </span>
+            <div>
+              <p class="font-title text-title-md text-on-sidebar" data-design-text-token="title-md">YOLO Pipeline</p>
+              <p class="font-label text-label-sm text-on-sidebar-muted" data-design-text-token="label-sm">Konsol On-Prem</p>
+            </div>
+          </div>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-1">
+          <a href="#" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded bg-sidebar-active text-on-sidebar-active font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">history</span>
+            <span data-design-text-token="label-lg">Riwayat run</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-sidebar-muted hover:bg-sidebar-active hover:text-on-sidebar-active font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder_managed</span>
+            <span data-design-text-token="label-lg">Dataset</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-sidebar-muted hover:bg-sidebar-active hover:text-on-sidebar-active font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg">Augmentasi</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-sidebar-muted hover:bg-sidebar-active hover:text-on-sidebar-active font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">model_training</span>
+            <span data-design-text-token="label-lg">Training &amp; Detect</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="px-3 py-2.5 rounded bg-sidebar-active text-on-sidebar flex items-center gap-2.5">
+        <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Worker aktif" class="inline-block w-2.5 h-2.5 rounded-full bg-annotation-plate shrink-0"></span>
+        <div class="min-w-0">
+          <p class="font-label text-label-sm text-on-sidebar" data-design-text-token="label-sm">Worker Linux · Aktif</p>
+          <p class="font-mono text-mono-xs text-on-sidebar-muted truncate" data-design-text-token="mono-xs">1 job berjalan · GPU 0</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 min-w-0 p-8 flex flex-col gap-6">
+      <!-- Breadcrumb & Header Identitas -->
+      <header class="flex flex-col gap-3 border-b border-outline pb-5">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-2 font-body text-body-sm text-on-surface-muted">
+          <a href="#" class="text-primary hover:underline" data-design-text-token="body-sm">Riwayat run</a>
+          <span aria-hidden="true">/</span>
+          <span class="font-mono text-mono-xs text-on-surface" data-design-text-token="mono-xs">pelat-kendaraan/pretrain/run_001</span>
+        </nav>
+
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <div class="flex flex-wrap items-center gap-3">
+              <h1 class="font-headline text-headline-lg font-mono text-on-surface" data-design-text-token="headline-lg">pelat-kendaraan/pretrain/run_001</h1>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                <span data-design-text-token="label-sm">Selesai</span>
+              </span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">
+              Training (detect) · 100 / 100 epoch selesai · Diperbarui 1 jam lalu
+            </p>
+          </div>
+
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+            <span data-design-text-token="label-lg">Gunakan di Detect</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Layout 2 Kolom: Log Lebar + Artefak & Metrik -->
+      <div class="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-6 items-start">
+        <!-- Area Log Hijau Gelap -->
+        <section aria-label="Log worker" class="bg-sidebar text-on-sidebar rounded-lg border border-outline overflow-hidden flex flex-col">
+          <div class="px-4 py-3 bg-sidebar-active border-b border-outline/30 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px] text-on-sidebar-muted" aria-hidden="true">terminal</span>
+              <span class="font-label text-label-lg text-on-sidebar" data-design-text-token="label-lg">Log worker</span>
+              <span class="font-mono text-mono-xs text-on-sidebar tabular-nums" data-design-text-token="mono-xs">2.410 baris</span>
+            </div>
+            <button type="button" class="px-2.5 py-1 rounded bg-sidebar text-on-sidebar border border-outline/30 font-label text-label-sm hover:bg-primary" data-design-text-token="label-sm">Muat log sebelumnya</button>
+          </div>
+
+          <pre class="p-4 font-mono text-mono-sm text-on-sidebar overflow-x-auto leading-relaxed tabular-nums"><code>[06:14:22] TRAIN epoch=99/100   box_loss=0.0294  cls_loss=0.0118  mAP50=0.941
+[06:14:58] TRAIN epoch=100/100  box_loss=0.0289  cls_loss=0.0114  mAP50=0.942
+[06:15:10] INFO  eval: Ringkasan validasi akhir (240 gambar, kelas: pelat)
+[06:15:10] INFO  eval: Precision=0.951  Recall=0.918  mAP@50=0.942  mAP@50-95=0.714
+[06:15:12] INFO  export: Menyimpan best.pt (48,2 MB) dan args.yaml efektif
+[06:15:12] INFO  worker-01: Run selesai dengan kode keluar 0</code></pre>
+        </section>
+
+        <!-- Kolom Pendamping: Artefak & Ringkasan Hasil -->
+        <aside aria-label="Artefak dan ringkasan hasil" class="flex flex-col gap-4">
+          <div class="bg-surface-panel border border-outline rounded-lg p-4 flex flex-col gap-3">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Artefak tersedia</h2>
+            <ul class="divide-y divide-outline">
+              <li class="py-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="font-mono text-mono-sm text-on-surface font-medium truncate" data-design-text-token="mono-sm">best.pt</p>
+                  <p class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">Checkpoint terbaik · 48,2 MB</p>
+                </div>
+                <a href="#" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-surface-panel border border-outline-strong text-on-surface font-label text-label-sm hover:bg-surface-subtle" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                  <span>Unduh</span>
+                </a>
+              </li>
+              <li class="py-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="font-mono text-mono-sm text-on-surface font-medium truncate" data-design-text-token="mono-sm">results.csv</p>
+                  <p class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">Metrik per epoch · 142 KB</p>
+                </div>
+                <a href="#" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-surface-panel border border-outline-strong text-on-surface font-label text-label-sm hover:bg-surface-subtle" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                  <span>Unduh</span>
+                </a>
+              </li>
+              <li class="py-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="font-mono text-mono-sm text-on-surface font-medium truncate" data-design-text-token="mono-sm">args.yaml</p>
+                  <p class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">Konfigurasi augmentasi efektif</p>
+                </div>
+                <a href="#" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-surface-panel border border-outline-strong text-on-surface font-label text-label-sm hover:bg-surface-subtle" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                  <span>Unduh</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="bg-surface-panel border border-outline rounded-lg p-4 flex flex-col gap-3">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Ringkasan metrik</h2>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3 rounded bg-surface-subtle">
+                <p class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">mAP@50</p>
+                <p class="font-headline text-headline-md text-on-surface tabular-nums mt-0.5" data-design-text-token="headline-md">0,942</p>
+              </div>
+              <div class="p-3 rounded bg-surface-subtle">
+                <p class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">mAP@50-95</p>
+                <p class="font-headline text-headline-md text-on-surface tabular-nums mt-0.5" data-design-text-token="headline-md">0,714</p>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

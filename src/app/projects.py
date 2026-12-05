@@ -9,15 +9,16 @@ import yaml
 from . import runner
 from .tuning import TRIAL_DIR
 
-def projects():
-    return sorted(p.name for p in runner.OUTPUT.iterdir() if p.is_dir() and p.name != '_utilities') if runner.OUTPUT.exists() else []
+def projects(output=None):
+    output = runner.OUTPUT if output is None else output
+    return sorted(p.name for p in output.iterdir() if p.is_dir() and not p.name.startswith('.') and p.name != '_utilities') if output.exists() else []
 
-def create_project(name):
+def create_project(name, output=None):
     if name == '_utilities':
         raise ValueError('Nama _utilities khusus untuk histori internal. Gunakan nama proyek lain.')
     if not re.fullmatch(r'[A-Za-z0-9_-]+', name):
         raise ValueError('Nama hanya boleh huruf, angka, _ dan -')
-    path = runner.OUTPUT / name
+    path = (runner.OUTPUT if output is None else output) / name
     path.mkdir(parents=True, exist_ok=False)
     return name
 

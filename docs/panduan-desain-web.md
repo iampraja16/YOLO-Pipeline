@@ -6,26 +6,34 @@
 
 | Layar | Susunan dan tindakan | Kondisi yang harus dirancang |
 |---|---|---|
-| Proyek dan riwayat | Pemilih proyek di navigasi. Tabel run memuat proyek/stage, ID, waktu dan status. Klik baris atau tautan dengan keyboard untuk membuka detail. | Proyek baru mendapat aksi mulai training. Bedakan daftar kosong, filter tanpa hasil, dan koneksi gagal. |
+| Proyek dan riwayat | Filter proyek dan status berada di atas tabel. Tabel memuat identitas lengkap run, proyek/stage, jenis, status, dan waktu. Daftar dimuat ulang setiap 5 detik selama tab terlihat. Pada layar sempit, baris menjadi kartu bertingkat. Tautan run dapat dibuka dengan keyboard. | Proyek baru mendapat aksi mulai training. Bedakan daftar kosong, filter tanpa hasil, dan koneksi gagal. |
 | Impor/Reformat | Pilih folder server atau ZIP. Tampilkan progres byte, lalu ringkasan kelas/split dan sampel berlabel sebelum tombol publikasi. | Unggahan terputus menawarkan lanjut. Anotasi gagal menunjuk file, objek, dan perbaikannya. |
 | Training | Pilih stage, dataset, task dan bobot sebelum augmentasi. Setelah preview, ringkasan menunjukkan sumber data, checkpoint, selisih resep, parameter dan auto-tune. | Tunjukkan alasan saat konfigurasi belum valid. Kembali dari ringkasan memulihkan draf. |
-| Detail run | Identitas proyek/stage/run di judul, status dan fase worker di atas log. Tampilkan checkpoint dan artefak yang tersedia. | Bedakan putus jaringan, stop diminta, worker berhenti setelah checkpoint, dan gagal. Saat operator membaca log lama, pertahankan posisi gulir. |
+| Detail run | Identitas lengkap dan status berada di atas panel log hijau gelap. Kolom pendamping menampilkan artefak, parameter, progres epoch, dan metrik yang tersedia. Training deteksi yang selesai dengan checkpoint terbaik dapat langsung dibuka di Detect. | Bedakan putus jaringan, stop diminta, worker berhenti setelah checkpoint, dan gagal. Saat operator membaca log lama, pertahankan posisi gulir. |
 | Detect | Pilih checkpoint, folder citra, threshold dan tujuan. Perlihatkan ringkasan sebelum menjalankan. | Sukses menyediakan lokasi paket CVAT. Konflik tujuan menyediakan cara memilih folder lain. |
 
+Training dan Detect berbagi satu halaman dengan pilihan mode dan proyek. Ringkasan mengikuti perubahan formulir dan menjadi tempat memeriksa input sebelum menjalankan. Pengaturan lanjutan muncul saat diperlukan. Semua layar memakai sidebar yang menandai lokasi aktif. Pada layar sempit, navigasi berpindah ke atas dan tautan dapat membungkus. Ikon mendampingi label pada aksi utama. Motion singkat menegaskan perubahan panel atau hasil dan mengikuti reduced motion.
+
+Implementasi memakai [referensi Stitch](stitch_yolo_pipeline_ui_console/stitch_yolo_pipeline_ui_console/yolo_pipeline_design_system.md) untuk palet, ukuran sidebar 232 px, susunan desktop 1440 px, dan tata letak ponsel 375 px. Inter dan JetBrains Mono disajikan dari aplikasi. Gunakan status worker dari pemeriksaan kesehatan. Tampilkan progres, metrik, dan ruang penyimpanan ketika server menyediakan nilainya.
+
 ## Meja inspeksi augmentasi
+
+Masuk lewat **Augmentasi** di navigasi atau langsung dari dataset yang baru terbit. Gabungkan pemilihan gambar, konfigurasi dan perbandingan dalam satu layar. Tempatkan ikon pada tindakan yang sering dipakai seperti overlay, zoom, pengacakan, dan reset. Nama aksesibel serta tooltip memberi arti pada ikon. Gunakan label terlihat untuk tindakan seperti menyimpan preset dan memilih dataset.
 
 Pada desktop, baris atas memuat dataset, sampel, seed dan aksi acak ulang. Area tengah membandingkan **Asli** dan **Hasil** pada zoom serta posisi yang sama. Panel kanan sekitar 320 px berisi preset, daftar efek, sakelar, probabilitas, dan parameter numerik. Jaga rasio aspek citra. Beri label kelas pada overlay dan tombol untuk menyembunyikannya. **Coba efek** dan **Coba resep** menjelaskan apakah probabilitas dipaksa atau mengikuti konfigurasi. Hasil Mosaic memperlihatkan identitas citra penyusunnya.
 
 Saat dua citra terlalu kecil untuk membaca objek, ganti pasangan panel dengan pemilih Asli/Hasil pada viewport yang sama. Panel kontrol dapat dilipat. Pilihan gambar, seed, zoom, posisi inspeksi dan nilai draf bertahan. Selama render tampilkan status di dekat hasil. Saat render gagal atau parameter berubah, tandai gambar sebelumnya sebagai hasil draf lama. Tombol coba ulang memakai nilai terbaru.
 
-## Token dan komponen awal
+## Token dan komponen
 
-| Elemen | Arahan untuk implementasi pertama |
+| Elemen | Arahan implementasi |
 |---|---|
-| Permukaan | Latar kerja abu muda `#F4F6F8`, panel putih, teks utama `#17212B`, teks sekunder `#475569`. Gunakan latar netral gelap di sekitar citra. Terapkan filter visual hanya ketika menjadi bagian resep. |
-| Warna tindakan dan status | Biru `#1D4ED8` untuk aksi utama dan fokus. Hijau `#166534`, amber `#92400E`, merah `#B91C1C` untuk teks status pada permukaan terang. Sertakan label seperti “Selesai” atau “Gagal”. Warna kelas anotasi konsisten pada gambar asli/hasil dan terpisah dari warna status. |
-| Tipografi dan ruang | Gunakan Inter lokal bila tersedia, dengan fallback sans-serif sistem. Gunakan monospace untuk log, seed dan ID. Teks isi 16 px, kontrol padat 14 px, judul 20–24 px. Gunakan jarak 4/8/12/16/24/32 px. Sisakan ruang terutama untuk citra, tabel dan pesan validasi. |
-| Implementasi | CSS custom properties mengikuti urutan nilai dasar → fungsi semantik → komponen, misalnya `--blue-700` → `--action-primary` → `--button-primary-bg`. Komponen awal meliputi tabel run, status job, input angka/rentang, pemilih aset, pembanding citra, sakelar overlay, progres upload dan log. |
+| Permukaan | Latar kerja hangat `#F5F5F0`, panel putih, teks utama `#162E29`, dan teks sekunder `#536660`. Sidebar dan log memakai hijau gelap. Gunakan latar netral gelap di sekitar citra. Terapkan filter visual hanya ketika menjadi bagian resep. |
+| Warna tindakan dan status | Teal `#13664E` menandai aksi utama dan fokus pada permukaan terang. Hijau, amber, dan merah memberi isyarat status bersama label seperti “Selesai” atau “Gagal”. Warna kelas anotasi konsisten pada gambar asli/hasil dan terpisah dari warna status. |
+| Tipografi dan ruang | Gunakan Inter untuk UI dan JetBrains Mono untuk log, seed, dan ID, dengan fallback sistem sesuai jenis font. Judul utama berukuran 28 px di desktop dan 24 px di ponsel. Gunakan jarak 4/8/12/16/24/32 px. |
+| Implementasi | CSS custom properties mengikuti urutan nilai dasar → fungsi semantik → komponen, misalnya `--teal-700` → `--accent` → `--button-bg` pada aksi utama. Komponen bersama meliputi panel, tabel run, status job, kontrol formulir, progres upload dan log. |
+
+Referensi komposisi memakai grid dan hierarki judul dari [PatternFly Dashboard Layout](https://pf3.patternfly.org/v3/pattern-library/dashboard/dashboard-layout/) serta penempatan filter daftar dari [Carbon Data Table](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines).
 
 ## Alat, serah terima dan bukti
 

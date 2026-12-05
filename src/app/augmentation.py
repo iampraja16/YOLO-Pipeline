@@ -1,8 +1,14 @@
 """Validated augmentation selection shared by training entry points."""
+import os
 from pathlib import Path
 import yaml
 from src.data.augmentations import build_training_augmentation
 PRESETS = Path(__file__).resolve().parents[2] / 'configs' / 'presets'
+
+
+def preset_directory():
+    directory = os.getenv("YOLO_WEB_PRESETS")
+    return Path(directory).resolve() if directory else PRESETS
 
 def resolve(selection):
     mode = selection.get('mode', 'ultralytics')
@@ -14,7 +20,7 @@ def resolve(selection):
         name = selection.get('name', 'traffic-counting-v1')
         if name != Path(name).name:
             raise ValueError('Invalid preset name')
-        cfg = yaml.safe_load((PRESETS / (name + '.yaml')).read_text(encoding="utf-8"))
+        cfg = yaml.safe_load((preset_directory() / (name + '.yaml')).read_text(encoding="utf-8"))
     else:
         cfg = selection['config']
     template = yaml.safe_load((PRESETS / 'traffic-counting-v1.yaml').read_text(encoding="utf-8"))
@@ -52,7 +58,7 @@ def save_preset(name, config):
     if not re.fullmatch(r'[A-Za-z0-9_-]+', name):
         raise ValueError('Nama preset hanya boleh huruf, angka, _ dan -')
     resolve({'mode':'custom','config':config})
-    path=PRESETS/(name+'.yaml')
+    path=preset_directory()/(name+'.yaml')
     with path.open('x',encoding='utf-8') as stream:
         yaml.safe_dump(config,stream,sort_keys=False)
     return path

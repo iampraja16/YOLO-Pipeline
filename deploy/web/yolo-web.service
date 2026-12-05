@@ -1,0 +1,23 @@
+[Unit]
+Description=YOLO Pipeline web API
+BindsTo=yolo-tmux.service
+After=yolo-tmux.service
+RequiresMountsFor=/opt/yolo-pipeline/current /srv/yolo-pipeline/output /srv/yolo-pipeline/datasets /srv/yolo-pipeline/imports /srv/yolo-pipeline/presets /srv/yolo-pipeline/weights
+
+[Service]
+Type=exec
+User=yolo
+Group=yolo
+WorkingDirectory=/opt/yolo-pipeline/current
+Environment=YOLO_WEB_TMUX_SOCKET=/run/yolo-tmux/worker.sock
+EnvironmentFile=/etc/yolo-pipeline/web.env
+UMask=0027
+ExecStartPre=/usr/bin/tmux -S /run/yolo-tmux/worker.sock -N show-options -s -v exit-empty
+ExecStart=/opt/yolo-pipeline/venv-web/bin/python -m uvicorn src.app.web:create_app --factory --host 127.0.0.1 --port 8000 --workers 1 --forwarded-allow-ips 127.0.0.1 --timeout-graceful-shutdown 60 --no-access-log
+TimeoutStopSec=75s
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target
